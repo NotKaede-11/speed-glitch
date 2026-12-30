@@ -724,9 +724,9 @@ body {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 32px;
+  gap: 34px;
   font-family: var(--font-arcade);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1;
   color: #a8a8a8;
   padding: 4px 12px 2px;
@@ -736,7 +736,7 @@ body {
 .ctrl-item {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   transition: color 0.2s ease;
 }
 
@@ -748,22 +748,30 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  height: 28px;
-  border: 2px solid #868686;
-  border-radius: 6px;
-  padding: 0 8px;
+  min-width: 34px;
+  height: 34px;
+  border: 3px solid #868686;
+  border-radius: 7px;
+  padding: 0 9px;
   background: rgba(20, 20, 20, 0.5);
   color: var(--text-primary);
   font-family: var(--font-arcade);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1;
   transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.ctrl-key-vert {
+  transform: rotate(90deg);
 }
 
 .ctrl-item:hover .ctrl-key {
   border-color: var(--accent-teal);
   transform: translateY(-2px);
+}
+
+.ctrl-item:hover .ctrl-key-vert {
+  transform: translateY(-2px) rotate(90deg);
 }
 
 .ctrl-item-coin {
