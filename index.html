@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Speed Glitch — Select Your Car</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/menu.css" />
+  </head>
+  <body>
+    <header class="menu-topbar">
+      <div class="brand-mark">SPEED GLITCH</div>
+      <button
+        type="button"
+        id="menuMuteBtn"
+        class="mute-toggle"
+        aria-pressed="false"
+      >
+        [M] AUDIO: ON
+      </button>
+    </header>
+
+    <main class="menu-stage">
+      <!-- Intro Screen -->
+      <section id="introScreen" class="screen" aria-label="Welcome">
+        <h1 class="hero-heading">Are you ready to race?</h1>
+        <p class="intro-copy">
+          Pseudo-3D arcade highway racing with 5 distinct cars, procedural city
+          skylines, and three traffic tiers.
+        </p>
+        <div class="intro-actions">
+          <button
+            type="button"
+            id="yesButton"
+            class="intro-button intro-button-primary"
+          >
+            YES
+          </button>
+          <button type="button" id="noButton" class="intro-button">NO</button>
+        </div>
+      </section>
+
+      <!-- "Too Bad" Screen -->
+      <section id="tooBadScreen" class="screen hidden" aria-label="No escape">
+        <p class="too-bad-copy">
+          Too bad,<br />NO was never an option.
+        </p>
+        <button
+          type="button"
+          id="proceedButton"
+          class="intro-button intro-button-primary"
+        >
+          PROCEED
+        </button>
+      </section>
+
+      <!-- Car Selection Screen -->
+      <section
+        id="carSelectionScreen"
+        class="screen hidden"
+        aria-label="Choose your car"
+      >
+        <h1 class="hero-heading">CHOOSE YOUR CAR</h1>
+        <p class="select-subtitle">
+          Use A / D or Arrow Keys + Enter, or click any car to launch
+        </p>
+
+        <div class="car-selection-container">
+          <!-- Car 1: Classic -->
+          <button type="button" class="car-option" data-car="hero">
+            <div class="car-preview-frame">
+              <img src="assets/cars/player/main.png" alt="Classic Car" />
+            </div>
+            <div class="car-name">CLASSIC</div>
+            <div class="car-tagline">Balanced all-rounder</div>
+            <div class="car-stats">
+              <div class="stat">
+                <span class="stat-label">SPEED</span>
+                <span class="stat-bar" aria-label="3 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">HANDLING</span>
+                <span class="stat-bar" aria-label="3 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">DRIFT</span>
+                <span class="stat-bar" aria-label="3 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+            </div>
+          </button>
+
+          <!-- Car 2: Muscle -->
+          <button type="button" class="car-option" data-car="first">
+            <div class="car-preview-frame">
+              <img src="assets/cars/player/muscle.png" alt="Muscle Car" />
+            </div>
+            <div class="car-name">MUSCLE</div>
+            <div class="car-tagline">Heavy torque &amp; slides</div>
+            <div class="car-stats">
+              <div class="stat">
+                <span class="stat-label">SPEED</span>
+                <span class="stat-bar" aria-label="4 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">HANDLING</span>
+                <span class="stat-bar" aria-label="2 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">DRIFT</span>
+                <span class="stat-bar" aria-label="4 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+            </div>
+          </button>
+
+          <!-- Car 3: Speed -->
+          <button type="button" class="car-option" data-car="second">
+            <div class="car-preview-frame">
+              <img src="assets/cars/player/speed.png" alt="Speed Car" />
+            </div>
+            <div class="car-name">SPEED</div>
+            <div class="car-tagline">Pure top-end velocity</div>
+            <div class="car-stats">
+              <div class="stat">
+                <span class="stat-label">SPEED</span>
+                <span class="stat-bar" aria-label="5 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                </span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">HANDLING</span>
+                <span class="stat-bar" aria-label="2 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">DRIFT</span>
+                <span class="stat-bar" aria-label="2 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+            </div>
+          </button>
+
+          <!-- Car 4: Drift -->
+          <button type="button" class="car-option" data-car="third">
+            <div class="car-preview-frame">
+              <img src="assets/cars/player/drift.png" alt="Drift Car" />
+            </div>
+            <div class="car-name">DRIFT</div>
+            <div class="car-tagline">Razor-sharp cornering</div>
+            <div class="car-stats">
+              <div class="stat">
+                <span class="stat-label">SPEED</span>
+                <span class="stat-bar" aria-label="2 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">HANDLING</span>
+                <span class="stat-bar" aria-label="5 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                </span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">DRIFT</span>
+                <span class="stat-bar" aria-label="5 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                </span>
+              </div>
+            </div>
+          </button>
+
+          <!-- Car 5: Luxury -->
+          <button type="button" class="car-option" data-car="fourth">
+            <div class="car-preview-frame">
+              <img src="assets/cars/player/luxury.png" alt="Luxury Car" />
+            </div>
+            <div class="car-name">LUXURY</div>
+            <div class="car-tagline">Fast &amp; composed touring</div>
+            <div class="car-stats">
+              <div class="stat">
+                <span class="stat-label">SPEED</span>
+                <span class="stat-bar" aria-label="4 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">HANDLING</span>
+                <span class="stat-bar" aria-label="4 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">DRIFT</span>
+                <span class="stat-bar" aria-label="2 out of 5">
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip filled"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                  <span class="stat-pip"></span>
+                </span>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <div
+          id="menuRecords"
+          class="records-strip"
+          aria-label="Best records by difficulty"
+        ></div>
+      </section>
+    </main>
+
+    <footer class="menu-footer" aria-label="Game controls">
+      <span class="control-hint"><kbd class="keycap">WASD / Arrows</kbd> Drive</span>
+      <span class="control-hint"><kbd class="keycap">P / Esc</kbd> Pause</span>
+      <span class="control-hint"><kbd class="keycap">R</kbd> Restart</span>
+      <span class="control-hint"><kbd class="keycap">M</kbd> Mute</span>
+    </footer>
+
+    <script defer src="js/cars.js"></script>
+    <script defer src="js/audio.js"></script>
+    <script defer src="js/menu.js"></script>
+  </body>
+</html>
