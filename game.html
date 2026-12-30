@@ -20,24 +20,24 @@
       <div class="cabinet-bezel">
         <div id="cabinetViewport">
           <div id="game" tabindex="0" aria-label="Speed Glitch racing canvas">
-          <div id="road">
-            <div id="cloud"></div>
-            <div id="hero"></div>
-          </div>
+            <div id="road">
+              <div id="cloud"></div>
+              <div id="hero"></div>
+            </div>
 
-          <!-- Speed Lines & Glitch Boost FX Overlay -->
-          <canvas
-            id="fx-canvas"
-            width="1280"
-            height="720"
-            aria-hidden="true"
-          ></canvas>
-          <div id="impactFlash" aria-hidden="true"></div>
+            <!-- High-Speed Edge Lines FX Overlay -->
+            <canvas
+              id="fx-canvas"
+              width="1280"
+              height="720"
+              aria-hidden="true"
+            ></canvas>
+            <div id="impactFlash" aria-hidden="true"></div>
 
-          <div id="hud">
-            <div class="hud-topbar">
-              <div class="hud-metrics">
+            <div id="hud">
+              <div class="hud-topbar">
                 <div class="hud-stat">
+                  <!-- impeccable-disable-next-line low-contrast -- original FINALS-PROJECT #f57214 TIME tag -->
                   <span class="hud-label hud-label-time">TIME</span>
                   <span id="time" class="hud-value">180</span>
                 </div>
@@ -46,169 +46,154 @@
                   <span id="score" class="hud-value">00000000</span>
                 </div>
                 <div class="hud-stat">
+                  <!-- impeccable-disable-next-line low-contrast -- original FINALS-PROJECT #0082df LAP tag -->
                   <span class="hud-label hud-label-lap">LAP</span>
                   <span id="lap" class="hud-value">0'00"000</span>
                 </div>
               </div>
-              <div class="hud-status-group">
-                <span id="difficulty" class="hud-difficulty medium">MEDIUM</span>
-                <button
-                  type="button"
-                  id="hudMuteBtn"
-                  class="hud-mute-btn"
-                  aria-pressed="false"
-                  title="Toggle audio (M)"
+
+              <!-- Near-Miss Floating Bonus Toast -->
+              <div
+                id="nearMissToast"
+                class="near-miss-toast"
+                role="status"
+                aria-live="polite"
+              ></div>
+
+              <!-- Frameless Bottom-Left Speedometer -->
+              <div id="tacho" aria-label="Speedometer">
+                <svg
+                  class="speedometer"
+                  viewBox="0 0 100 68"
+                  role="img"
+                  aria-label="Current speed in km/h"
                 >
-                  SFX ON
-                </button>
+                  <path
+                    class="speedometer-circle"
+                    d="M 10,50 A 40,40 0 0 1 90,50"
+                  />
+                  <path
+                    class="speedometer-value"
+                    d="M 10,50 A 40,40 0 0 1 90,50"
+                  />
+                  <text
+                    class="speed-text"
+                    x="50"
+                    y="42"
+                    dominant-baseline="middle"
+                  >
+                    0
+                  </text>
+                  <text
+                    class="unit-text"
+                    x="50"
+                    y="58"
+                    dominant-baseline="middle"
+                  >
+                    km/h
+                  </text>
+                </svg>
               </div>
             </div>
 
-            <!-- Near-Miss Floating Bonus Toast -->
+            <!-- Track Progress Bar -->
+            <div id="progressBarContainer" aria-label="Race progress">
+              <img
+                src="assets/env/finish.png"
+                id="progressFinishIcon"
+                alt="Finish flag"
+              />
+              <div id="progressBar"></div>
+              <div id="progressPlayerIcon"></div>
+            </div>
+
+            <!-- Title / Difficulty / Result Overlay -->
+            <div id="home">
+              <h1 id="gameTitle">Speed<br />Glitch</h1>
+              <p id="text" class="blink">INSERT COIN</p>
+
+              <div
+                id="difficultySelect"
+                role="region"
+                aria-label="Select difficulty"
+              >
+                <div class="difficulty-title">SELECT DIFFICULTY</div>
+                <div class="difficulty-container">
+                  <div class="difficulty-card">
+                    <button
+                      type="button"
+                      class="difficulty-option easy"
+                      data-difficulty="easy"
+                    >
+                      EASY
+                    </button>
+                    <div
+                      class="difficulty-record"
+                      data-record-difficulty="easy"
+                    ></div>
+                  </div>
+                  <div class="difficulty-card">
+                    <button
+                      type="button"
+                      class="difficulty-option medium"
+                      data-difficulty="medium"
+                    >
+                      MEDIUM
+                    </button>
+                    <div
+                      class="difficulty-record"
+                      data-record-difficulty="medium"
+                    ></div>
+                  </div>
+                  <div class="difficulty-card">
+                    <button
+                      type="button"
+                      class="difficulty-option hard"
+                      data-difficulty="hard"
+                    >
+                      HARD
+                    </button>
+                    <div
+                      class="difficulty-record"
+                      data-record-difficulty="hard"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pause Overlay -->
             <div
-              id="nearMissToast"
-              class="near-miss-toast"
-              role="status"
-              aria-live="polite"
-            ></div>
-
-            <!-- Speed Glitch Boost Gauge -->
-            <div id="boostHud" class="boost-hud" aria-label="Speed Glitch boost gauge">
-              <div class="boost-header">
-                <span class="boost-title">BOOST</span>
-                <span id="boostStatus" class="boost-status">READY</span>
-              </div>
-              <div class="boost-track">
-                <div id="boostFill" class="boost-fill"></div>
-              </div>
-            </div>
-
-            <div id="tacho" aria-label="Speedometer">
-              <svg class="speedometer" viewBox="0 0 100 68" role="img" aria-label="Current speed in km/h">
-                <path
-                  class="speedometer-circle"
-                  d="M 10,50 A 40,40 0 0 1 90,50"
-                />
-                <path
-                  class="speedometer-value"
-                  d="M 10,50 A 40,40 0 0 1 90,50"
-                />
-                <text
-                  class="speed-text"
-                  x="50"
-                  y="42"
-                  dominant-baseline="middle"
-                >
-                  0
-                </text>
-                <text
-                  class="unit-text"
-                  x="50"
-                  y="58"
-                  dominant-baseline="middle"
-                >
-                  km/h
-                </text>
-              </svg>
-            </div>
-          </div>
-
-          <!-- Live Track Minimap -->
-          <div id="minimap-container" aria-label="Upcoming track radar">
-            <span class="minimap-label">RADAR</span>
-            <canvas id="minimap-canvas" width="144" height="144"></canvas>
-          </div>
-
-          <!-- Track Progress Bar -->
-          <div id="progressBarContainer" aria-label="Race progress">
-            <img
-              src="assets/env/finish.png"
-              id="progressFinishIcon"
-              alt="Finish flag"
-            />
-            <div id="progressBar"></div>
-            <div id="progressPlayerIcon"></div>
-          </div>
-
-          <!-- Title / Difficulty / Result Overlay -->
-          <div id="home">
-            <h1 id="gameTitle">Speed<br />Glitch</h1>
-            <p id="text" class="blink">INSERT COIN</p>
-
-            <div id="difficultySelect" role="region" aria-label="Select difficulty">
-              <div class="difficulty-title">SELECT DIFFICULTY</div>
-              <div class="difficulty-container">
-                <div class="difficulty-card">
-                  <button
-                    type="button"
-                    class="difficulty-option easy"
-                    data-difficulty="easy"
-                  >
-                    EASY
-                  </button>
-                  <div
-                    class="difficulty-record"
-                    data-record-difficulty="easy"
-                  ></div>
-                </div>
-                <div class="difficulty-card">
-                  <button
-                    type="button"
-                    class="difficulty-option medium"
-                    data-difficulty="medium"
-                  >
-                    MEDIUM
-                  </button>
-                  <div
-                    class="difficulty-record"
-                    data-record-difficulty="medium"
-                  ></div>
-                </div>
-                <div class="difficulty-card">
-                  <button
-                    type="button"
-                    class="difficulty-option hard"
-                    data-difficulty="hard"
-                  >
-                    HARD
-                  </button>
-                  <div
-                    class="difficulty-record"
-                    data-record-difficulty="hard"
-                  ></div>
-                </div>
+              id="pauseMenu"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Game paused"
+              aria-hidden="true"
+            >
+              <h2 class="pause-heading">PAUSED</h2>
+              <button type="button" id="resumeButton" class="pause-option">
+                RESUME
+              </button>
+              <button type="button" id="restartButton" class="pause-option">
+                RESTART RACE
+              </button>
+              <button
+                type="button"
+                id="carSelectionButton"
+                class="pause-option"
+              >
+                CHANGE CAR
+              </button>
+              <button type="button" id="pauseMuteButton" class="pause-option">
+                MUTE AUDIO
+              </button>
+              <button type="button" id="quitButton" class="pause-option">
+                MAIN MENU
+              </button>
+              <div class="pause-legend">
+                W/A/S/D or Arrows Drive · P/Esc Pause · R Restart · M Mute
               </div>
             </div>
-          </div>
-
-          <!-- Pause Overlay -->
-          <div
-            id="pauseMenu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Game paused"
-            aria-hidden="true"
-          >
-            <h2 class="pause-heading">PAUSED</h2>
-            <button type="button" id="resumeButton" class="pause-option">
-              RESUME
-            </button>
-            <button type="button" id="restartButton" class="pause-option">
-              RESTART RACE
-            </button>
-            <button type="button" id="carSelectionButton" class="pause-option">
-              CHANGE CAR
-            </button>
-            <button type="button" id="pauseMuteButton" class="pause-option">
-              MUTE AUDIO
-            </button>
-            <button type="button" id="quitButton" class="pause-option">
-              MAIN MENU
-            </button>
-            <div class="pause-legend">
-              W/A/S/D or Arrows Drive · Space/Shift Boost · P/Esc Pause · R Restart · M Mute
-            </div>
-          </div>
           </div>
         </div>
       </div>
@@ -231,7 +216,6 @@
 
     <script defer src="js/cars.js"></script>
     <script defer src="js/buildings.js"></script>
-    <script defer src="js/minimap.js"></script>
     <script defer src="js/audio.js"></script>
     <script defer src="js/hud.js"></script>
     <script defer src="js/game.js"></script>

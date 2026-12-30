@@ -25,15 +25,10 @@
       time: document.getElementById("time"),
       score: document.getElementById("score"),
       lap: document.getElementById("lap"),
-      difficulty: document.getElementById("difficulty"),
-      muteBtn: document.getElementById("hudMuteBtn"),
       pauseMuteBtn: document.getElementById("pauseMuteButton"),
       tacho: document.getElementById("tacho"),
       speedText: document.querySelector("#tacho .speed-text"),
       speedValue: document.querySelector("#tacho .speedometer-value"),
-      boostHud: document.getElementById("boostHud"),
-      boostFill: document.getElementById("boostFill"),
-      boostStatus: document.getElementById("boostStatus"),
       nearMissToast: document.getElementById("nearMissToast"),
       impactFlash: document.getElementById("impactFlash"),
       progressContainer: document.getElementById("progressBarContainer"),
@@ -44,30 +39,13 @@
       title: document.getElementById("gameTitle"),
       text: document.getElementById("text"),
       difficultySelect: document.getElementById("difficultySelect"),
-      highscore: document.getElementById("highscore"),
-      controlsMuteHint: document.getElementById("controlsMuteState"),
     };
 
     let nearMissTimeout = null;
 
-    function setDifficultyBadge(difficulty) {
-      if (!els.difficulty) return;
-      els.difficulty.className = "hud-difficulty " + difficulty;
-      els.difficulty.textContent = difficulty.toUpperCase();
-    }
-
     function updateMuteUI(isMuted) {
-      const label = isMuted ? "AUDIO: OFF" : "AUDIO: ON";
-      if (els.muteBtn) {
-        els.muteBtn.textContent = isMuted ? "MUTED" : "SFX ON";
-        els.muteBtn.setAttribute("aria-pressed", String(isMuted));
-        els.muteBtn.classList.toggle("is-muted", isMuted);
-      }
       if (els.pauseMuteBtn) {
         els.pauseMuteBtn.textContent = isMuted ? "UNMUTE AUDIO" : "MUTE AUDIO";
-      }
-      if (els.controlsMuteHint) {
-        els.controlsMuteHint.textContent = label;
       }
     }
 
@@ -87,36 +65,13 @@
         els.speedText.textContent = String(currentSpeed);
       }
       if (els.speedValue) {
-        const gaugeMax = state.gaugeMaxSpeed || state.maxSpeed || 200;
+        const gaugeMax = state.maxSpeed || 200;
         const speedPercent = Math.min(currentSpeed / gaugeMax, 1);
         const dashLength = 126;
         const dashValue = dashLength * speedPercent;
         els.speedValue.style.strokeDasharray = `${dashValue} ${
           dashLength - dashValue
         }`;
-        els.speedValue.classList.toggle("is-boosting", Boolean(state.isBoosting));
-      }
-    }
-
-    function updateBoost(charge, active, minToStart) {
-      if (!els.boostHud) return;
-      const pct = Math.max(0, Math.min(100, charge));
-      const ready = pct >= (minToStart || 25);
-
-      if (els.boostFill) {
-        els.boostFill.style.width = `${pct.toFixed(1)}%`;
-      }
-      els.boostHud.classList.toggle("is-ready", ready && !active);
-      els.boostHud.classList.toggle("is-active", Boolean(active));
-
-      if (els.boostStatus) {
-        if (active) {
-          els.boostStatus.textContent = "GLITCH!";
-        } else if (ready) {
-          els.boostStatus.textContent = "READY";
-        } else {
-          els.boostStatus.textContent = `${Math.floor(pct)}%`;
-        }
       }
     }
 
@@ -134,7 +89,6 @@
       els.nearMissToast.innerHTML =
         `<span class="near-miss-main">NEAR MISS +${bonus}</span>` + streakHtml;
       els.nearMissToast.classList.remove("is-visible");
-      // Force reflow so rapid consecutive near misses re-trigger animation cleanly
       void els.nearMissToast.offsetWidth;
       els.nearMissToast.classList.add("is-visible");
 
@@ -193,27 +147,6 @@
       });
     }
 
-    function renderTitleRecords() {
-      if (!els.highscore) return;
-      const records = SpeedGlitch.STORAGE.getAllRecords();
-      const diffs = SpeedGlitch.DIFFICULTY_LIST;
-      els.highscore.innerHTML = diffs
-        .map((diff) => {
-          const rec = records[diff];
-          const lapStr = rec.bestLapText || "--'--\"---";
-          const scoreStr =
-            rec.highScore > 0 ? padNumber(rec.highScore, 6) : "------";
-          return (
-            `<div class="record-pill record-${diff}">` +
-            `<span class="record-diff">${diff.toUpperCase()}</span>` +
-            `<span class="record-val">LAP ${lapStr}</span>` +
-            `<span class="record-val">HI ${scoreStr}</span>` +
-            `</div>`
-          );
-        })
-        .join("");
-    }
-
     function renderCountdown(num) {
       if (!els.text) return;
       els.text.style.display = "block";
@@ -239,7 +172,8 @@
         : "";
 
       const bestLapDisplay =
-        summary.record.bestLapText || (isFinish ? summary.lapText : "--'--\"---");
+        summary.record.bestLapText ||
+        (isFinish ? summary.lapText : "--'--\"---");
       const highScoreDisplay = padNumber(summary.record.highScore, 8);
       const streakDisplay =
         summary.bestNearMissStreak > 0
@@ -321,23 +255,19 @@
       if (els.title) els.title.style.display = "none";
       if (els.difficultySelect) els.difficultySelect.style.display = "none";
       if (els.home) els.home.style.display = "block";
-      renderTitleRecords();
     }
 
     return {
       els: els,
       padNumber: padNumber,
       formatLapTime: formatLapTime,
-      setDifficultyBadge: setDifficultyBadge,
       updateMuteUI: updateMuteUI,
       updateTelemetry: updateTelemetry,
-      updateBoost: updateBoost,
       showNearMiss: showNearMiss,
       clearNearMiss: clearNearMiss,
       setImpactFlash: setImpactFlash,
       updateProgress: updateProgress,
       renderDifficultyRecords: renderDifficultyRecords,
-      renderTitleRecords: renderTitleRecords,
       renderCountdown: renderCountdown,
       renderFinishOverlay: renderFinishOverlay,
       renderTimeUpOverlay: renderTimeUpOverlay,

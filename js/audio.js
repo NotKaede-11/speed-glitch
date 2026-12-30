@@ -224,7 +224,7 @@
       }
     }
 
-    updateEngine(speed, maxSpeed, active, isBoosting) {
+    updateEngine(speed, maxSpeed, active) {
       if (!this.ctx || !this.engineGain || this.ctx.state !== "running") return;
 
       const now = this.ctx.currentTime;
@@ -236,25 +236,16 @@
         return;
       }
 
-      const ratio = Math.max(0, Math.min(1.5, speed / (maxSpeed || 200)));
-      const boostPitchMult = isBoosting ? 1.24 : 1.0;
-      const baseFreq = (52 + ratio * 135) * boostPitchMult;
+      const ratio = Math.max(0, Math.min(1.3, speed / (maxSpeed || 200)));
+      const baseFreq = 52 + ratio * 135;
       this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.035);
-      this.engineOsc2.frequency.setTargetAtTime(
-        baseFreq * (isBoosting ? 2.25 : 1.98),
-        now,
-        0.035
-      );
+      this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.98, now, 0.035);
       this.engineFilter.frequency.setTargetAtTime(
-        (220 + ratio * 900) * (isBoosting ? 1.45 : 1.0),
+        220 + ratio * 900,
         now,
         0.035
       );
-      this.engineGain.gain.setTargetAtTime(
-        (0.06 + ratio * 0.085) * (isBoosting ? 1.25 : 1.0),
-        now,
-        0.045
-      );
+      this.engineGain.gain.setTargetAtTime(0.06 + ratio * 0.085, now, 0.045);
 
       if (this.musicGain) {
         this.musicGain.gain.setTargetAtTime(0.17, now, 0.1);
@@ -277,9 +268,6 @@
           break;
         case "nearmiss":
           this._playNearMiss(pitch);
-          break;
-        case "boost":
-          this._playBoost();
           break;
         case "select":
           this._playSelect();
@@ -407,31 +395,6 @@
         osc.start(t);
         osc.stop(t + 0.15);
       });
-    }
-
-    _playBoost() {
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
-
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(800, now);
-      filter.frequency.exponentialRampToValueAtTime(3200, now + 0.18);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.sfxGain);
-      osc.start(now);
-      osc.stop(now + 0.24);
     }
 
     _playSelect() {

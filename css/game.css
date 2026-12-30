@@ -9,9 +9,9 @@
   --accent-lavender: #d9bbf3;
   --accent-lavender-bright: #e2bbf0;
   --accent-gold: #f4f430;
-  --accent-orange: #b84900;
+  --accent-orange: #f57214;
   --accent-magenta: #a61a9d;
-  --accent-blue: #006ec2;
+  --accent-blue: #0082df;
   --accent-red: #e62e13;
   --accent-coral: #ff6b6b;
   --text-primary: #ffffff;
@@ -148,7 +148,7 @@ body {
 }
 
 /* ------------------------------------------------------------
-   Active HUD Bar & Gauges (aligned inside 1280x720 canvas)
+   Original Floating Top HUD (no dark boxes)
    ------------------------------------------------------------ */
 #hud {
   position: absolute;
@@ -160,39 +160,29 @@ body {
 
 .hud-topbar {
   position: absolute;
-  top: 14px;
-  left: 18px;
-  right: 18px;
+  top: 22px;
+  left: 34px;
+  right: 34px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-}
-
-.hud-metrics {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+  gap: 24px;
 }
 
 .hud-stat {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 14px;
-  background: rgba(34, 34, 34, 0.85);
-  border: 2px solid #555555;
-  border-radius: 8px;
+  gap: 18px;
   font-variant-numeric: tabular-nums;
 }
 
 .hud-label {
   display: inline-block;
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
   background: #ffffff;
   border: 3px solid var(--accent-mint);
-  font-size: 12px;
+  font-size: 18px;
   font-weight: 900;
   letter-spacing: 0;
   line-height: 1;
@@ -211,200 +201,75 @@ body {
 }
 
 .hud-value {
-  font-size: 18px;
-  letter-spacing: 1px;
+  font-size: 24px;
+  letter-spacing: 2px;
   color: #ffffff;
-  text-shadow: -2px 0 #000, 0 2px #000, 2px 0 #000, 0 -2px #000;
+  text-shadow: -3px 0 #000000, 0 3px #000000, 3px 0 #000000, 0 -3px #000000;
 }
 
 #time {
   color: var(--accent-gold);
-  min-width: 56px;
+  min-width: 78px;
 }
 
 #score {
-  min-width: 146px;
+  min-width: 210px;
 }
 
 #lap {
-  min-width: 148px;
+  min-width: 206px;
 }
 
-.hud-status-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: auto;
-}
-
-.hud-difficulty {
-  font-size: 12px;
-  padding: 9px 12px;
-  border-radius: 6px;
-  color: #ffffff;
-  letter-spacing: 1px;
-  border: 2px solid rgba(255, 255, 255, 0.25);
-  text-shadow: -1px 0 #000, 0 1px #000, 1px 0 #000, 0 -1px #000;
-}
-
-.hud-difficulty.easy {
-  background: rgba(0, 128, 0, 0.82);
-  border-color: var(--accent-teal);
-}
-
-.hud-difficulty.medium {
-  background: rgba(176, 95, 0, 0.92);
-  border-color: var(--accent-gold);
-}
-
-.hud-difficulty.hard {
-  background: rgba(204, 24, 16, 0.88);
-  border-color: var(--accent-coral);
-}
-
-.hud-mute-btn {
-  font-family: var(--font-arcade);
-  font-size: 11px;
-  padding: 9px 12px;
-  border-radius: 6px;
-  background: rgba(34, 34, 34, 0.88);
-  color: var(--text-primary);
-  border: 2px solid #666666;
-  cursor: pointer;
-  letter-spacing: 0.5px;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-}
-
-.hud-mute-btn:hover,
-.hud-mute-btn:focus-visible {
-  border-color: var(--accent-teal);
-  background: #3a3a3a;
-  outline: none;
-}
-
-.hud-mute-btn.is-muted {
-  border-color: var(--accent-coral);
-  color: var(--accent-coral);
-}
-
-/* Speedometer (bottom-right) */
+/* Frameless Speedometer (original bottom-left placement) */
 #tacho {
   position: absolute;
-  right: 18px;
-  bottom: 16px;
+  left: 24px;
+  bottom: 18px;
   z-index: 2600;
-  padding: 8px 12px 4px;
-  background: rgba(34, 34, 34, 0.86);
-  border: 2px solid #555555;
-  border-radius: 10px;
 }
 
 .speedometer {
   display: block;
-  width: 152px;
-  height: 104px;
+  width: 176px;
+  height: 120px;
+  filter: drop-shadow(0 2px 0 #000000);
 }
 
 .speedometer-circle {
   fill: none;
-  stroke: #444444;
-  stroke-width: 7;
+  stroke: #333333;
+  stroke-width: 6.5;
   stroke-linecap: round;
 }
 
 .speedometer-value {
   fill: none;
   stroke: var(--accent-red);
-  stroke-width: 7;
+  stroke-width: 6.5;
   stroke-linecap: round;
   stroke-dasharray: 0 126;
-  transition: stroke-dasharray 0.08s linear, stroke 0.15s ease;
-}
-
-.speedometer-value.is-boosting {
-  stroke: var(--accent-teal);
+  transition: stroke-dasharray 0.08s linear;
 }
 
 .speed-text {
   font-family: var(--font-arcade);
-  font-size: 17px;
+  font-size: 19px;
   fill: var(--accent-red);
+  stroke: #000000;
+  stroke-width: 2.8px;
+  paint-order: stroke fill;
   text-anchor: middle;
   font-variant-numeric: tabular-nums;
 }
 
 .unit-text {
   font-family: var(--font-arcade);
-  font-size: 9px;
+  font-size: 10px;
   fill: #fab453;
+  stroke: #000000;
+  stroke-width: 2.2px;
+  paint-order: stroke fill;
   text-anchor: middle;
-}
-
-/* Speed Glitch Boost Gauge (bottom-left, right of radar) */
-.boost-hud {
-  position: absolute;
-  left: 186px;
-  bottom: 16px;
-  width: 214px;
-  padding: 10px 12px;
-  background: rgba(34, 34, 34, 0.88);
-  border: 2px solid #555555;
-  border-radius: 10px;
-  z-index: 2600;
-  transition: border-color 0.16s ease;
-}
-
-.boost-hud.is-ready {
-  border-color: var(--accent-teal);
-}
-
-.boost-hud.is-active {
-  border-color: var(--accent-lavender-bright);
-}
-
-.boost-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.boost-title {
-  color: var(--accent-teal);
-}
-
-.boost-status {
-  color: var(--text-secondary);
-}
-
-.boost-hud.is-ready .boost-status {
-  color: var(--accent-gold);
-}
-
-.boost-hud.is-active .boost-status {
-  color: var(--accent-lavender-bright);
-}
-
-.boost-track {
-  width: 100%;
-  height: 12px;
-  border-radius: 4px;
-  background: #404040;
-  overflow: hidden;
-}
-
-.boost-fill {
-  width: 30%;
-  height: 100%;
-  background: linear-gradient(90deg, #25d8b1 0%, #e2bbf0 100%);
-  border-radius: 3px;
-  transition: width 0.06s linear;
-}
-
-.boost-hud.is-active .boost-fill {
-  background: linear-gradient(90deg, #25d8b1 0%, #e2bbf0 50%, #f4f430 100%);
 }
 
 /* Near-Miss Overtake Bonus Toast */
@@ -445,41 +310,11 @@ body {
   color: #111111;
 }
 
-/* Live Track Minimap (bottom-left) */
-#minimap-container {
-  position: absolute;
-  left: 18px;
-  bottom: 16px;
-  z-index: 2600;
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 8px;
-  background: rgba(34, 34, 34, 0.88);
-  border: 2px solid #555555;
-  border-radius: 10px;
-}
-
-.minimap-label {
-  font-size: 11px;
-  color: var(--accent-teal);
-  letter-spacing: 0.5px;
-}
-
-#minimap-canvas {
-  display: block;
-  width: 132px;
-  height: 132px;
-  border-radius: 6px;
-  border: 1px solid #4d4d4d;
-}
-
-/* Vertical Track Progress Bar (right rail, clears HUD & speedometer) */
+/* Vertical Track Progress Bar (right rail) */
 #progressBarContainer {
   position: absolute;
-  top: 82px;
-  bottom: 146px;
+  top: 118px;
+  bottom: 48px;
   right: 26px;
   width: 20px;
   background: rgba(50, 50, 50, 0.78);
@@ -545,7 +380,6 @@ body {
   line-height: 1.18;
   letter-spacing: 6px;
   color: var(--accent-teal);
-  /* impeccable-disable-next-line gradient-text -- intentional original Speed Glitch vertical gradient */
   background: linear-gradient(#25d8b1, #e2bbf0);
   -webkit-background-clip: text;
   background-clip: text;
