@@ -1,10 +1,13 @@
 # Speed Glitch
 
+**[Play Speed Glitch Live →](https://notkaede-11.github.io/speed-glitch/)**
+
 ![Speed Glitch Gameplay](docs/screenshots/hero-gameplay.png)
 
 **Speed Glitch** is a self-contained, 60 FPS pseudo-3D retro arcade highway racer built in vanilla HTML, CSS, and JavaScript with zero external dependencies and zero build step. Pick from five distinct cars with unique top-speed, handling, and corner-drift physics, choose your traffic tier (`Easy`, `Medium`, or `Hard`), weave past rivals for **Near-Miss** combo streaks, and race across curving highways lined with procedurally generated retro city skylines, shifting day-to-sunset-to-night skies, and synthesized Web Audio chiptune sound effects.
 
-- **Live Demo:** `[Deploy on GitHub Pages or Vercel — link TBD]`
+- **Live Demo:** [https://notkaede-11.github.io/speed-glitch/](https://notkaede-11.github.io/speed-glitch/)
+- **Repository:** [https://github.com/NotKaede-11/speed-glitch](https://github.com/NotKaede-11/speed-glitch)
 
 ---
 
@@ -77,9 +80,12 @@ Each car has a distinct acceleration, top-speed, steering/braking, curve-stabili
 
 ## Running Locally
 
-No build tools or package installs required. Serve the repository root with any static file server (or open `index.html` directly in your browser):
+No build tools or package installs required. Clone the repository and serve the root with any static file server (or open `index.html` directly in your browser):
 
 ```bash
+git clone https://github.com/NotKaede-11/speed-glitch.git
+cd speed-glitch
+
 # Python 3
 python -m http.server 8080
 
