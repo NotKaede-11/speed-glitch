@@ -33,12 +33,12 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    // Subtle dark radar backdrop
-    ctx.fillStyle = "#141921";
+    // Neutral charcoal radar backdrop
+    ctx.fillStyle = "#262626";
     ctx.fillRect(0, 0, width, height);
 
     // Subtle radar grid lines
-    ctx.strokeStyle = "rgba(37, 216, 177, 0.12)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
     ctx.lineWidth = 1;
     for (let g = 24; g < width; g += 24) {
       ctx.beginPath();
@@ -134,7 +134,7 @@
     ctx.beginPath();
     ctx.arc(startX, startY, 5.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#0b0f14";
+    ctx.strokeStyle = "#111111";
     ctx.lineWidth = 2;
     ctx.stroke();
 

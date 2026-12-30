@@ -49,6 +49,8 @@
   const BOOST_CHARGE_PER_SEC = 10.5;
   const BOOST_NEAR_MISS_GAIN = 22;
   const NEAR_MISS_BASE_BONUS = 150;
+  const NEAR_MISS_MIN_SPEED_RATIO = 0.6;
+  const NEAR_MISS_MAX_LAT_DIST = 1.55;
   const CRASH_SHAKE_DURATION = 0.15;
   const CRASH_FLASH_DURATION = 0.12;
   const CRASH_INVULN_DURATION = 0.8;
@@ -187,7 +189,11 @@
       this.targetLaneX = null;
       this.isChangingLane = false;
       this.laneChangeCooldown = 0;
+      this.collided = false;
       this.nearMissed = false;
+      this.inPassZone = false;
+      this.minPassLatDist = Infinity;
+      this.prevSignedDiff = null;
 
       const element = document.createElement("div");
       roadEl.appendChild(element);
@@ -631,7 +637,11 @@
 
     for (const car of cars) {
       car.isActive = false;
+      car.collided = false;
       car.nearMissed = false;
+      car.inPassZone = false;
+      car.minPassLatDist = Infinity;
+      car.prevSignedDiff = null;
       car.element.style.background = "transparent";
     }
 
@@ -740,7 +750,11 @@
     carToSpawn.targetLaneX = null;
     carToSpawn.isChangingLane = false;
     carToSpawn.laneChangeCooldown = getRand(3, 6);
+    carToSpawn.collided = false;
     carToSpawn.nearMissed = false;
+    carToSpawn.inPassZone = false;
+    carToSpawn.minPassLatDist = Infinity;
+    carToSpawn.prevSignedDiff = null;
     carToSpawn.isActive = !returnRefOnly;
 
     if (carToSpawn.isActive && carToSpawn.element) {
@@ -807,7 +821,11 @@
     car1.targetLaneX = null;
     car1.isChangingLane = false;
     car1.laneChangeCooldown = getRand(3, 6);
+    car1.collided = false;
     car1.nearMissed = false;
+    car1.inPassZone = false;
+    car1.minPassLatDist = Infinity;
+    car1.prevSignedDiff = null;
 
     car2.lane = lane2;
     car2.type = carType2;
@@ -820,7 +838,11 @@
     car2.targetLaneX = null;
     car2.isChangingLane = false;
     car2.laneChangeCooldown = getRand(4, 7);
+    car2.collided = false;
     car2.nearMissed = false;
+    car2.inPassZone = false;
+    car2.minPassLatDist = Infinity;
+    car2.prevSignedDiff = null;
 
     car1.isActive = !returnRefOnly;
     car2.isActive = !returnRefOnly;
@@ -1122,7 +1144,11 @@
       if (spawnedCarRefs.length > 0 && !willBlockAllLanes) {
         spawnedCarRefs.forEach((car) => {
           car.isActive = true;
+          car.collided = false;
           car.nearMissed = false;
+          car.inPassZone = false;
+          car.minPassLatDist = Infinity;
+          car.prevSignedDiff = null;
           if (car.element) car.element.style.background = "";
         });
         lastSpawnTime = now;
@@ -1316,8 +1342,56 @@
       cloudEl.style.transition = "background-image 2s ease-in-out";
     }
 
-    // Car movement, lane changes, deactivation, collision & Near-Miss detection
+    // Car movement, lane changes, collision, Near-Miss pass evaluation & deactivation
     const playerLaneCoord = playerX * 5 + LANE.B;
+    const playerFracSeg = pos / segL;
+
+    function triggerCarCrash(car) {
+      car.collided = true;
+      speed = hitSpeed;
+      isBoosting = false;
+      invulnTimer = CRASH_INVULN_DURATION;
+      shakeTimer = CRASH_SHAKE_DURATION;
+      flashTimer = CRASH_FLASH_DURATION;
+      nearMissStreak = 0;
+
+      if (inGame) {
+        audio.play("crash");
+        audio.play("honk");
+        crashCount++;
+      }
+      if (car.speedMultiplier < 0) {
+        playerX += car.currentLaneX > playerLaneCoord ? -0.1 : 0.1;
+      }
+    }
+
+    function tryAwardNearMiss(car) {
+      if (
+        !inGame ||
+        car.collided ||
+        car.nearMissed ||
+        !car.inPassZone ||
+        invulnTimer > 0 ||
+        speed < maxSpeed * NEAR_MISS_MIN_SPEED_RATIO
+      ) {
+        return;
+      }
+      if (
+        car.minPassLatDist > 1.0 &&
+        car.minPassLatDist <= NEAR_MISS_MAX_LAT_DIST
+      ) {
+        car.nearMissed = true;
+        nearMissStreak++;
+        if (nearMissStreak > bestNearMissStreak) {
+          bestNearMissStreak = nearMissStreak;
+        }
+        const bonus = NEAR_MISS_BASE_BONUS * nearMissStreak;
+        scoreVal += bonus;
+        boostCharge = Math.min(100, boostCharge + BOOST_NEAR_MISS_GAIN);
+        hud.showNearMiss(bonus, nearMissStreak);
+        audio.play("nearmiss", nearMissStreak);
+      }
+    }
 
     for (const car of cars) {
       if (!car.isActive) continue;
@@ -1389,88 +1463,63 @@
         }
       }
 
-      const carSegmentIndex = car.pos | 0;
-      const playerSegmentIndex = startPos;
-
-      if (car.speedMultiplier > 0) {
-        if (carSegmentIndex === (playerSegmentIndex - 1 + N) % N) {
-          car.isActive = false;
-          if (car.element) car.element.style.background = "transparent";
-          continue;
-        }
-      } else {
-        if (carSegmentIndex === (playerSegmentIndex + N - 1) % N) {
-          car.isActive = false;
-          if (car.element) car.element.style.background = "transparent";
-          continue;
-        }
-      }
-
-      if (!car.isActive) continue;
-
-      const playerSegmentPos = startPos;
       const carSegmentPos = car.pos | 0;
-      let isInCollisionRange = false;
+      const playerSegmentPos = startPos;
+      const rawDiff = (car.pos - playerFracSeg + N) % N;
+      const signedDiff = rawDiff > N / 2 ? rawDiff - N : rawDiff;
+      const crossedPlayerPlane =
+        car.prevSignedDiff !== null &&
+        car.prevSignedDiff >= 0 &&
+        signedDiff < 0;
+      const latDist = Math.abs(playerLaneCoord - car.currentLaneX);
 
+      // Collision range: exact player segment or immediate crossing (prevents oncoming tunneling)
+      let isInCollisionRange = false;
       if (car.speedMultiplier >= 0) {
-        isInCollisionRange = carSegmentPos === playerSegmentPos;
+        isInCollisionRange =
+          carSegmentPos === playerSegmentPos || crossedPlayerPlane;
       } else {
         isInCollisionRange =
           carSegmentPos === playerSegmentPos ||
           carSegmentPos === (playerSegmentPos + 1) % N ||
-          carSegmentPos === (playerSegmentPos + 2) % N;
-
-        if (!isInCollisionRange) {
-          const distance = Math.abs(car.pos - playerSegmentPos);
-          if (distance < 0.3 || distance > N - 0.3) {
-            isInCollisionRange = true;
-          }
-        }
+          crossedPlayerPlane;
       }
 
-      // Collision check (respects post-crash invulnerability flicker)
+      // 1. Always evaluate collision FIRST so a crashing car is permanently disqualified from Near-Miss
       if (
+        !car.collided &&
         invulnTimer <= 0 &&
         isInCollisionRange &&
         isCollide(playerLaneCoord, 0.5, car.currentLaneX, 0.5)
       ) {
-        speed = hitSpeed;
-        isBoosting = false;
-        invulnTimer = CRASH_INVULN_DURATION;
-        shakeTimer = CRASH_SHAKE_DURATION;
-        flashTimer = CRASH_FLASH_DURATION;
-        nearMissStreak = 0;
-        car.nearMissed = true;
-
-        if (inGame) {
-          audio.play("crash");
-          audio.play("honk");
-          crashCount++;
-        }
-        if (car.speedMultiplier < 0) {
-          playerX += car.currentLaneX > playerLaneCoord ? -0.1 : 0.1;
-        }
+        triggerCarCrash(car);
       } else if (
-        inGame &&
-        invulnTimer <= 0 &&
-        !car.nearMissed &&
-        speed >= maxSpeed * 0.55 &&
-        isInCollisionRange
+        !car.collided &&
+        (carSegmentPos === playerSegmentPos || crossedPlayerPlane)
       ) {
-        // Clean Near-Miss overtake check (lateral proximity without collision)
-        const latDist = Math.abs(playerLaneCoord - car.currentLaneX);
-        if (latDist > 1.0 && latDist <= 2.45) {
-          car.nearMissed = true;
-          nearMissStreak++;
-          if (nearMissStreak > bestNearMissStreak) {
-            bestNearMissStreak = nearMissStreak;
-          }
-          const bonus = NEAR_MISS_BASE_BONUS * nearMissStreak;
-          scoreVal += bonus;
-          boostCharge = Math.min(100, boostCharge + BOOST_NEAR_MISS_GAIN);
-          hud.showNearMiss(bonus, nearMissStreak);
-          audio.play("nearmiss", nearMissStreak);
+        // 2. Track closest non-colliding lateral gap ONLY while crossing the player's longitudinal plane
+        car.inPassZone = true;
+        if (latDist < car.minPassLatDist) {
+          car.minPassLatDist = latDist;
         }
+      }
+
+      // 3. Award Near-Miss ONLY AFTER the car has completely cleared behind playerSegmentPos
+      const clearedBehindPlayer =
+        carSegmentPos === (playerSegmentPos - 1 + N) % N ||
+        (car.inPassZone && signedDiff < -0.25);
+
+      if (clearedBehindPlayer) {
+        tryAwardNearMiss(car);
+      }
+
+      car.prevSignedDiff = signedDiff;
+
+      // Deactivate once the car has passed behind the player
+      if (carSegmentPos === (playerSegmentPos - 1 + N) % N) {
+        car.isActive = false;
+        if (car.element) car.element.style.background = "transparent";
+        continue;
       }
     }
 
