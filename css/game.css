@@ -536,32 +536,41 @@ body {
 #gameTitle {
   position: absolute;
   left: 50%;
-  top: 23%;
+  top: 27%;
   transform: translate(-50%, -50%);
   margin: 0;
   width: 100%;
   text-align: center;
-  font-size: 4.2rem;
+  font-size: 5rem;
+  line-height: 1.18;
+  letter-spacing: 6px;
   color: var(--accent-teal);
-  letter-spacing: 4px;
-  text-shadow: 0 5px 0 #000000;
+  /* impeccable-disable-next-line gradient-text -- intentional original Speed Glitch vertical gradient */
+  background: linear-gradient(#25d8b1, #e2bbf0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: titlePulse 4s infinite alternate;
 }
 
-.title-speed {
-  color: var(--accent-teal);
-}
-
-.title-glitch {
-  color: var(--accent-lavender-bright);
+@keyframes titlePulse {
+  0% {
+    filter: drop-shadow(0 0 5px rgba(37, 216, 177, 0.5));
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    filter: drop-shadow(0 0 15px rgba(226, 187, 240, 0.7));
+    transform: translate(-50%, -50%) scale(1.05);
+  }
 }
 
 #text {
   position: absolute;
   left: 50%;
-  top: 52%;
+  top: 56%;
   transform: translate(-50%, -50%);
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.25rem;
   color: var(--accent-lavender);
   text-shadow: 0 2px 0 #000000, 2px 0 0 #000000;
   text-align: center;
@@ -588,7 +597,7 @@ body {
 #difficultySelect {
   position: absolute;
   left: 50%;
-  top: 58%;
+  top: 66%;
   transform: translate(-50%, -50%);
   text-align: center;
   display: none;
@@ -687,64 +696,6 @@ body {
   border: 1px solid #555555;
   min-width: 196px;
   font-variant-numeric: tabular-nums;
-}
-
-/* Title bottom records strip */
-#highscore {
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  bottom: 24px;
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.record-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  background: rgba(34, 34, 34, 0.88);
-  border: 2px solid #555555;
-  border-radius: 8px;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.record-easy {
-  border-color: rgba(37, 216, 177, 0.65);
-}
-
-.record-medium {
-  border-color: rgba(244, 244, 48, 0.65);
-}
-
-.record-hard {
-  border-color: rgba(230, 46, 19, 0.7);
-}
-
-.record-diff {
-  color: #ffffff;
-}
-
-.record-easy .record-diff {
-  color: var(--accent-teal);
-}
-
-.record-medium .record-diff {
-  color: var(--accent-gold);
-}
-
-.record-hard .record-diff {
-  color: var(--accent-coral);
-}
-
-.record-val {
-  color: var(--text-secondary);
 }
 
 /* Finish / Time Up Result Panel */
@@ -932,53 +883,73 @@ body {
 }
 
 /* ------------------------------------------------------------
-   Bottom Controls Strip (outside 1280x720 playfield)
+   Bottom Controls Strip (clean original 4-item retro arcade bar)
    ------------------------------------------------------------ */
 #controls {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  gap: 32px;
+  font-family: var(--font-arcade);
   font-size: 13px;
-  color: var(--text-secondary);
-  padding: 2px 12px;
+  line-height: 1;
+  color: #a8a8a8;
+  padding: 4px 12px 2px;
+  flex-shrink: 0;
 }
 
 .ctrl-item {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  transition: color 0.2s ease;
+}
+
+.ctrl-item:hover {
+  color: var(--accent-lavender);
 }
 
 .ctrl-key {
-  display: inline-block;
-  border: 2px solid #666666;
-  border-radius: 5px;
-  padding: 4px 8px;
-  background: #2b2b2b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  border: 2px solid #868686;
+  border-radius: 6px;
+  padding: 0 8px;
+  background: rgba(20, 20, 20, 0.5);
   color: var(--text-primary);
   font-family: var(--font-arcade);
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1;
+  transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
-.ctrl-item-primary .ctrl-key {
+.ctrl-item:hover .ctrl-key {
   border-color: var(--accent-teal);
-  color: var(--accent-teal);
+  transform: translateY(-2px);
 }
 
-.ctrl-link {
+.ctrl-item-coin {
   color: var(--accent-lavender);
-  font-size: 13px;
-  text-decoration: none;
-  border-bottom: 1px dashed rgba(217, 187, 243, 0.55);
-  padding-bottom: 2px;
+  animation: insertCoinPulse 2s infinite alternate;
 }
 
-.ctrl-link:hover,
-.ctrl-link:focus-visible {
-  color: var(--accent-teal);
-  border-bottom-color: var(--accent-teal);
-  outline: none;
+.ctrl-item-coin .ctrl-key {
+  border-color: var(--accent-teal);
+  background: rgba(37, 216, 177, 0.2);
+  color: #ffffff;
+}
+
+@keyframes insertCoinPulse {
+  0% {
+    filter: drop-shadow(0 0 4px rgba(226, 187, 240, 0.35));
+    transform: scale(1);
+  }
+  100% {
+    filter: drop-shadow(0 0 10px rgba(37, 216, 177, 0.6));
+    transform: scale(1.03);
+  }
 }

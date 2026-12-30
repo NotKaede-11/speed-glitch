@@ -292,13 +292,12 @@
       if (els.difficultySelect) els.difficultySelect.style.display = "none";
       if (els.text) {
         els.text.style.display = "block";
-        els.text.textContent = "PRESS C OR CLICK TO INSERT COIN";
+        els.text.textContent = "INSERT COIN";
         els.text.classList.add("blink");
       }
       if (els.hud) els.hud.style.display = "none";
       if (els.home) els.home.style.display = "block";
       if (els.tacho) els.tacho.style.display = "block";
-      renderTitleRecords();
     }
 
     function showDifficultyScreen() {

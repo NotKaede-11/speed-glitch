@@ -1,9 +1,10 @@
 <!DOCTYPE html>
+<!-- impeccable-disable gradient-text, ai-color-palette -- pinned original FINALS-PROJECT Speed Glitch teal-to-lavender retro arcade title and palette -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Speed Glitch — Arcade Race</title>
+    <title>Speed Glitch</title>
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -131,11 +132,8 @@
 
           <!-- Title / Difficulty / Result Overlay -->
           <div id="home">
-            <h1 id="gameTitle">
-              <span class="title-speed">Speed</span>
-              <span class="title-glitch">Glitch</span>
-            </h1>
-            <p id="text">PRESS C OR CLICK TO INSERT COIN</p>
+            <h1 id="gameTitle">Speed<br />Glitch</h1>
+            <p id="text" class="blink">INSERT COIN</p>
 
             <div id="difficultySelect" role="region" aria-label="Select difficulty">
               <div class="difficulty-title">SELECT DIFFICULTY</div>
@@ -181,8 +179,6 @@
                 </div>
               </div>
             </div>
-
-            <div id="highscore" aria-label="Best records by difficulty"></div>
           </div>
 
           <!-- Pause Overlay -->
@@ -218,25 +214,18 @@
       </div>
 
       <footer id="controls" aria-label="Arcade controls legend">
-        <span class="ctrl-item ctrl-item-primary">
+        <span class="ctrl-item ctrl-item-coin">
           <kbd class="ctrl-key">C</kbd>Insert Coin
         </span>
         <span class="ctrl-item">
-          <kbd class="ctrl-key">WASD / Arrows</kbd>Drive
+          <kbd class="ctrl-key">M</kbd>Mute
         </span>
         <span class="ctrl-item">
-          <kbd class="ctrl-key">Space / Shift</kbd>Boost
+          <kbd class="ctrl-key">&lt;</kbd><kbd class="ctrl-key">&gt;</kbd>Move
         </span>
         <span class="ctrl-item">
-          <kbd class="ctrl-key">P / Esc</kbd>Pause
+          <kbd class="ctrl-key">^</kbd><kbd class="ctrl-key">v</kbd>Accelerate
         </span>
-        <span class="ctrl-item">
-          <kbd class="ctrl-key">R</kbd>Restart
-        </span>
-        <span class="ctrl-item">
-          <kbd class="ctrl-key">M</kbd><span id="controlsMuteState">AUDIO: ON</span>
-        </span>
-        <a href="index.html" class="ctrl-link">Change Car</a>
       </footer>
     </main>
 

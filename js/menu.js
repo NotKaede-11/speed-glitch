@@ -81,6 +81,7 @@
   function showCarSelection() {
     audio.unlock();
     audio.play("select");
+    document.body.classList.remove("is-intro");
     introScreen.classList.add("hidden");
     tooBadScreen.classList.add("hidden");
     carSelectionScreen.classList.remove("hidden");

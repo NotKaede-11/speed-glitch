@@ -44,6 +44,15 @@ body {
   padding: 20px 24px 18px;
 }
 
+body.is-intro {
+  justify-content: center;
+}
+
+body.is-intro .menu-topbar,
+body.is-intro .menu-footer {
+  display: none;
+}
+
 .menu-topbar {
   width: 100%;
   max-width: 1200px;
@@ -111,54 +120,39 @@ body {
 
 .hero-heading {
   color: var(--accent-teal);
-  font-size: clamp(1.35rem, 2.8vw, 2.25rem);
+  font-size: clamp(1.5rem, 3.1vw, 2.5rem);
   line-height: 1.4;
-  margin: 0 0 28px;
+  margin: 0 0 36px;
   text-shadow: 2px 2px #000000;
-}
-
-.intro-copy {
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--text-secondary);
-  margin: 0 0 32px;
-  max-width: 560px;
 }
 
 .intro-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 20px;
+  gap: 28px;
 }
 
 .intro-button {
   font-family: var(--font-arcade);
-  font-size: 1rem;
-  padding: 16px 32px;
+  font-size: 1.35rem;
+  padding: 16px 34px;
   background: var(--bg-control);
-  border: 3px solid var(--border-control);
+  border: 3px solid #888888;
   color: var(--text-primary);
   cursor: pointer;
   border-radius: 8px;
   letter-spacing: 2px;
   transition: transform 0.16s ease, border-color 0.16s ease,
-    background-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.intro-button-primary {
-  border-color: var(--accent-teal);
-  color: var(--accent-teal);
+    background-color 0.16s ease;
 }
 
 .intro-button:hover,
 .intro-button:focus-visible {
-  background: #4a4a4a;
+  background: #555555;
   border-color: var(--accent-teal);
   color: var(--text-primary);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  transform: scale(1.05);
   outline: none;
 }
 

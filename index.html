@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Speed Glitch — Select Your Car</title>
+    <title>Speed Glitch</title>
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,7 +13,7 @@
     />
     <link rel="stylesheet" href="css/menu.css" />
   </head>
-  <body>
+  <body class="is-intro">
     <header class="menu-topbar">
       <div class="brand-mark">SPEED GLITCH</div>
       <button
@@ -30,15 +30,11 @@
       <!-- Intro Screen -->
       <section id="introScreen" class="screen" aria-label="Welcome">
         <h1 class="hero-heading">Are you ready to race?</h1>
-        <p class="intro-copy">
-          Pseudo-3D arcade highway racing with 5 distinct cars, procedural city
-          skylines, and three traffic tiers.
-        </p>
         <div class="intro-actions">
           <button
             type="button"
             id="yesButton"
-            class="intro-button intro-button-primary"
+            class="intro-button"
           >
             YES
           </button>
@@ -54,7 +50,7 @@
         <button
           type="button"
           id="proceedButton"
-          class="intro-button intro-button-primary"
+          class="intro-button"
         >
           PROCEED
         </button>
