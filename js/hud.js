@@ -31,6 +31,11 @@
       tacho: document.getElementById("tacho"),
       speedText: document.querySelector("#tacho .speed-text"),
       speedValue: document.querySelector("#tacho .speedometer-value"),
+      boostHud: document.getElementById("boostHud"),
+      boostFill: document.getElementById("boostFill"),
+      boostStatus: document.getElementById("boostStatus"),
+      nearMissToast: document.getElementById("nearMissToast"),
+      impactFlash: document.getElementById("impactFlash"),
       progressContainer: document.getElementById("progressBarContainer"),
       progressBar: document.getElementById("progressBar"),
       progressPlayerIcon: document.getElementById("progressPlayerIcon"),
@@ -42,6 +47,8 @@
       highscore: document.getElementById("highscore"),
       controlsMuteHint: document.getElementById("controlsMuteState"),
     };
+
+    let nearMissTimeout = null;
 
     function setDifficultyBadge(difficulty) {
       if (!els.difficulty) return;
@@ -80,13 +87,77 @@
         els.speedText.textContent = String(currentSpeed);
       }
       if (els.speedValue) {
-        const speedPercent = Math.min(currentSpeed / state.maxSpeed, 1);
+        const gaugeMax = state.gaugeMaxSpeed || state.maxSpeed || 200;
+        const speedPercent = Math.min(currentSpeed / gaugeMax, 1);
         const dashLength = 126;
         const dashValue = dashLength * speedPercent;
         els.speedValue.style.strokeDasharray = `${dashValue} ${
           dashLength - dashValue
         }`;
+        els.speedValue.classList.toggle("is-boosting", Boolean(state.isBoosting));
       }
+    }
+
+    function updateBoost(charge, active, minToStart) {
+      if (!els.boostHud) return;
+      const pct = Math.max(0, Math.min(100, charge));
+      const ready = pct >= (minToStart || 25);
+
+      if (els.boostFill) {
+        els.boostFill.style.width = `${pct.toFixed(1)}%`;
+      }
+      els.boostHud.classList.toggle("is-ready", ready && !active);
+      els.boostHud.classList.toggle("is-active", Boolean(active));
+
+      if (els.boostStatus) {
+        if (active) {
+          els.boostStatus.textContent = "GLITCH!";
+        } else if (ready) {
+          els.boostStatus.textContent = "READY";
+        } else {
+          els.boostStatus.textContent = `${Math.floor(pct)}%`;
+        }
+      }
+    }
+
+    function showNearMiss(bonus, streak) {
+      if (!els.nearMissToast) return;
+      if (nearMissTimeout) {
+        global.clearTimeout(nearMissTimeout);
+        nearMissTimeout = null;
+      }
+
+      const streakHtml =
+        streak >= 2
+          ? `<span class="near-miss-streak">${streak}x STREAK</span>`
+          : "";
+      els.nearMissToast.innerHTML =
+        `<span class="near-miss-main">NEAR MISS +${bonus}</span>` + streakHtml;
+      els.nearMissToast.classList.remove("is-visible");
+      // Force reflow so rapid consecutive near misses re-trigger animation cleanly
+      void els.nearMissToast.offsetWidth;
+      els.nearMissToast.classList.add("is-visible");
+
+      nearMissTimeout = global.setTimeout(() => {
+        if (els.nearMissToast) {
+          els.nearMissToast.classList.remove("is-visible");
+        }
+      }, 1050);
+    }
+
+    function clearNearMiss() {
+      if (nearMissTimeout) {
+        global.clearTimeout(nearMissTimeout);
+        nearMissTimeout = null;
+      }
+      if (els.nearMissToast) {
+        els.nearMissToast.classList.remove("is-visible");
+      }
+    }
+
+    function setImpactFlash(alpha) {
+      if (!els.impactFlash) return;
+      els.impactFlash.style.opacity = alpha > 0.01 ? alpha.toFixed(3) : "0";
     }
 
     function updateProgress(scoreVal, mapLength, visible) {
@@ -150,11 +221,16 @@
       els.text.innerHTML = `<span class="countdown-number">${num}</span>`;
     }
 
-    function renderFinishOverlay(summary) {
+    function renderResultOverlay(kind, summary) {
       if (!els.text) return;
+      const isFinish = kind === "finish";
+      const headingClass = isFinish ? "result-finish" : "result-timeup";
+      const headingText = isFinish ? "FINISH!" : "TIME UP!";
+
       const badges = [];
-      if (summary.isNewBestLap) badges.push("NEW BEST LAP");
-      if (summary.isNewHighScore) badges.push("NEW HIGH SCORE");
+      if (summary.isNewRecord) badges.push("NEW RECORD!");
+      if (summary.isNewBestLap) badges.push("BEST LAP");
+      if (summary.isNewHighScore) badges.push("HIGH SCORE");
 
       const badgeHtml = badges.length
         ? `<div class="result-badges">${badges
@@ -162,48 +238,45 @@
             .join("")}</div>`
         : "";
 
-      const bestLapDisplay = summary.record.bestLapText || summary.lapText;
+      const bestLapDisplay =
+        summary.record.bestLapText || (isFinish ? summary.lapText : "--'--\"---");
       const highScoreDisplay = padNumber(summary.record.highScore, 8);
+      const streakDisplay =
+        summary.bestNearMissStreak > 0
+          ? `${summary.bestNearMissStreak}x`
+          : "0x";
 
       els.text.style.display = "block";
       els.text.classList.remove("blink");
       els.text.innerHTML =
         `<div class="result-panel">` +
-        `<div class="result-heading result-finish">FINISH!</div>` +
+        `<div class="result-heading ${headingClass}">${headingText}</div>` +
         `<div class="result-mode">${summary.difficulty.toUpperCase()} MODE</div>` +
         badgeHtml +
         `<div class="result-grid">` +
         `<div class="result-row"><span>SCORE</span><strong>${summary.finalScore}</strong></div>` +
-        `<div class="result-row"><span>LAP TIME</span><strong>${summary.lapText}</strong></div>` +
+        `<div class="result-row"><span>FINAL TIME</span><strong>${summary.lapText}</strong></div>` +
         `<div class="result-row"><span>TOP SPEED</span><strong>${summary.topSpeed} km/h</strong></div>` +
         `<div class="result-row"><span>AVG SPEED</span><strong>${summary.avgSpeed} km/h</strong></div>` +
         `<div class="result-row"><span>CRASHES</span><strong>${summary.crashCount}</strong></div>` +
+        `<div class="result-row"><span>BEST STREAK</span><strong>${streakDisplay}</strong></div>` +
         `<div class="result-row"><span>BEST LAP</span><strong>${bestLapDisplay}</strong></div>` +
         `<div class="result-row"><span>HIGH SCORE</span><strong>${highScoreDisplay}</strong></div>` +
         `</div>` +
-        `<div class="result-prompt"><span class="blink">PRESS R TO RACE AGAIN · C FOR DIFFICULTY</span></div>` +
+        `<div class="result-actions">` +
+        `<button type="button" class="result-btn result-btn-primary" data-result-action="restart">PLAY AGAIN [R]</button>` +
+        `<a href="index.html" class="result-btn result-btn-secondary">CHANGE CAR</a>` +
+        `</div>` +
+        `<div class="result-prompt">PRESS C TO CHANGE DIFFICULTY</div>` +
         `</div>`;
     }
 
-    function renderTimeUpOverlay(summary) {
-      if (!els.text) return;
-      const highScoreDisplay = padNumber(summary.record.highScore, 8);
-      const bestLapDisplay = summary.record.bestLapText || "--'--\"---";
+    function renderFinishOverlay(summary) {
+      renderResultOverlay("finish", summary);
+    }
 
-      els.text.style.display = "block";
-      els.text.classList.remove("blink");
-      els.text.innerHTML =
-        `<div class="result-panel">` +
-        `<div class="result-heading result-timeup">TIME UP!</div>` +
-        `<div class="result-mode">${summary.difficulty.toUpperCase()} MODE</div>` +
-        `<div class="result-grid">` +
-        `<div class="result-row"><span>SCORE</span><strong>${summary.finalScore}</strong></div>` +
-        `<div class="result-row"><span>TIME</span><strong>${summary.lapText}</strong></div>` +
-        `<div class="result-row"><span>HIGH SCORE</span><strong>${highScoreDisplay}</strong></div>` +
-        `<div class="result-row"><span>BEST LAP</span><strong>${bestLapDisplay}</strong></div>` +
-        `</div>` +
-        `<div class="result-prompt"><span class="blink">PRESS R TO RETRY · C FOR DIFFICULTY</span></div>` +
-        `</div>`;
+    function renderTimeUpOverlay(summary) {
+      renderResultOverlay("timeup", summary);
     }
 
     function setPaused(paused) {
@@ -213,6 +286,8 @@
     }
 
     function showTitleScreen() {
+      clearNearMiss();
+      setImpactFlash(0);
       if (els.title) els.title.style.display = "block";
       if (els.difficultySelect) els.difficultySelect.style.display = "none";
       if (els.text) {
@@ -227,6 +302,7 @@
     }
 
     function showDifficultyScreen() {
+      clearNearMiss();
       if (els.title) els.title.style.display = "block";
       if (els.text) els.text.style.display = "none";
       if (els.difficultySelect) els.difficultySelect.style.display = "block";
@@ -240,6 +316,8 @@
     }
 
     function showEndScreen() {
+      clearNearMiss();
+      setImpactFlash(0);
       if (els.tacho) els.tacho.style.display = "none";
       if (els.title) els.title.style.display = "none";
       if (els.difficultySelect) els.difficultySelect.style.display = "none";
@@ -254,6 +332,10 @@
       setDifficultyBadge: setDifficultyBadge,
       updateMuteUI: updateMuteUI,
       updateTelemetry: updateTelemetry,
+      updateBoost: updateBoost,
+      showNearMiss: showNearMiss,
+      clearNearMiss: clearNearMiss,
+      setImpactFlash: setImpactFlash,
       updateProgress: updateProgress,
       renderDifficultyRecords: renderDifficultyRecords,
       renderTitleRecords: renderTitleRecords,

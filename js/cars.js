@@ -151,9 +151,14 @@
 
   function createEmptyRecords() {
     return {
-      easy: { bestLapMs: null, bestLapText: null, highScore: 0 },
-      medium: { bestLapMs: null, bestLapText: null, highScore: 0 },
-      hard: { bestLapMs: null, bestLapText: null, highScore: 0 },
+      easy: { bestLapMs: null, bestLapText: null, highScore: 0, bestStreak: 0 },
+      medium: {
+        bestLapMs: null,
+        bestLapText: null,
+        highScore: 0,
+        bestStreak: 0,
+      },
+      hard: { bestLapMs: null, bestLapText: null, highScore: 0, bestStreak: 0 },
     };
   }
 
@@ -215,6 +220,10 @@
                 typeof parsed[diff].highScore === "number"
                   ? parsed[diff].highScore
                   : 0,
+              bestStreak:
+                typeof parsed[diff].bestStreak === "number"
+                  ? parsed[diff].bestStreak
+                  : 0,
             };
           }
         }
@@ -228,7 +237,12 @@
     getDifficultyRecord: function (difficulty) {
       const all = this.getAllRecords();
       return (
-        all[difficulty] || { bestLapMs: null, bestLapText: null, highScore: 0 }
+        all[difficulty] || {
+          bestLapMs: null,
+          bestLapText: null,
+          highScore: 0,
+          bestStreak: 0,
+        }
       );
     },
 
@@ -238,12 +252,17 @@
       const rec = all[key];
 
       const score = Math.max(0, Math.floor(result.score || 0));
+      const streak = Math.max(0, Math.floor(result.bestStreak || 0));
       let isNewHighScore = false;
       let isNewBestLap = false;
 
       if (score > rec.highScore) {
         rec.highScore = score;
         isNewHighScore = true;
+      }
+
+      if (streak > (rec.bestStreak || 0)) {
+        rec.bestStreak = streak;
       }
 
       if (
@@ -263,6 +282,7 @@
       return {
         isNewHighScore: isNewHighScore,
         isNewBestLap: isNewBestLap,
+        isNewRecord: isNewHighScore || isNewBestLap,
         record: rec,
       };
     },

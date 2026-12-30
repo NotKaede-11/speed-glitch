@@ -11,7 +11,7 @@
   const ArcadeAudio = SpeedGlitch.ArcadeAudio;
 
   // ------------------------------------------------------------
-  // Core gameplay constants (preserved verbatim)
+  // Core gameplay constants (60 FPS timestep, original real-world pacing)
   // ------------------------------------------------------------
   const width = 1280;
   const halfWidth = width / 2;
@@ -38,7 +38,20 @@
   };
 
   const mapLength = 15000;
-  const targetFrameRate = 1000 / 25;
+  const BASE_FPS = 25;
+  const targetFrameRate = 1000 / 60;
+
+  // Speed Glitch Boost & Near-Miss tuning
+  const BOOST_MIN_START = 25;
+  const BOOST_SPEED_MULT = 1.28;
+  const BOOST_ACCEL_MULT = 1.65;
+  const BOOST_DRAIN_PER_SEC = 32;
+  const BOOST_CHARGE_PER_SEC = 10.5;
+  const BOOST_NEAR_MISS_GAIN = 22;
+  const NEAR_MISS_BASE_BONUS = 150;
+  const CRASH_SHAKE_DURATION = 0.15;
+  const CRASH_FLASH_DURATION = 0.12;
+  const CRASH_INVULN_DURATION = 0.8;
 
   // ------------------------------------------------------------
   // DOM references
@@ -49,6 +62,8 @@
   const roadEl = document.getElementById("road");
   const cloudEl = document.getElementById("cloud");
   const heroEl = document.getElementById("hero");
+  const fxCanvasEl = document.getElementById("fx-canvas");
+  const fxCtx = fxCanvasEl ? fxCanvasEl.getContext("2d") : null;
   const difficultySelectEl = document.getElementById("difficultySelect");
   const hud = SpeedGlitch.HUD.create();
 
@@ -172,6 +187,7 @@
       this.targetLaneX = null;
       this.isChangingLane = false;
       this.laneChangeCooldown = 0;
+      this.nearMissed = false;
 
       const element = document.createElement("div");
       roadEl.appendChild(element);
@@ -202,14 +218,28 @@
   let cloudOffset = 0;
   let sectionProg = 0;
   let mapIndex = 0;
+  let lastEndPos = -1;
   let countdown = 180;
   let laneChangeInProgressGlobally = false;
   let raceFinishedOrOver = false;
 
+  // Game-feel state
+  let currentTilt = 0;
+  let boostCharge = 30;
+  let isBoosting = false;
+  let wasBoosting = false;
+  let invulnTimer = 0;
+  let shakeTimer = 0;
+  let flashTimer = 0;
+  let fxPhase = 0;
+
+  // Analytics & streak state
   let crashCount = 0;
   let topSpeed = 0;
   let speedSum = 0;
   let speedReadings = 0;
+  let nearMissStreak = 0;
+  let bestNearMissStreak = 0;
 
   const lines = [];
   let cars = [];
@@ -219,6 +249,70 @@
     autoTheme: true,
     onMuteChange: (muted) => hud.updateMuteUI(muted),
   });
+
+  // ------------------------------------------------------------
+  // Edge Speed Lines & Glitch Boost Pulse FX Canvas
+  // ------------------------------------------------------------
+  function renderSpeedFX(intensity, boosting, dt) {
+    if (!fxCtx || !fxCanvasEl) return;
+    fxCtx.clearRect(0, 0, width, height);
+    if (intensity <= 0.02 && !boosting) return;
+
+    fxPhase += dt * (boosting ? 26 : 16);
+
+    const lineCount = boosting ? 20 : 12;
+    fxCtx.save();
+    fxCtx.lineCap = "round";
+
+    for (let i = 0; i < lineCount; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const laneIdx = Math.floor(i / 2);
+      const t = ((fxPhase * 0.45 + laneIdx * 0.37) % 1 + 1) % 1;
+      const yNorm = ((laneIdx * 0.19 + 0.12) % 0.76) + 0.12;
+      const y = yNorm * height;
+
+      const innerX = side < 0 ? 185 - t * 120 : width - 185 + t * 120;
+      const length = (boosting ? 115 : 70) + t * 90;
+      const outerX = innerX + side * length;
+
+      const alpha = (1 - Math.abs(t - 0.5) * 1.6) * (boosting ? 0.55 : intensity * 0.32);
+      if (alpha <= 0.02) continue;
+
+      if (boosting) {
+        fxCtx.strokeStyle =
+          i % 3 === 0
+            ? `rgba(255, 59, 212, ${alpha.toFixed(3)})`
+            : `rgba(37, 216, 177, ${alpha.toFixed(3)})`;
+        fxCtx.lineWidth = 2.4;
+      } else {
+        fxCtx.strokeStyle = `rgba(232, 246, 255, ${alpha.toFixed(3)})`;
+        fxCtx.lineWidth = 1.7;
+      }
+
+      fxCtx.beginPath();
+      fxCtx.moveTo(innerX, y);
+      fxCtx.lineTo(outerX, y + (yNorm - 0.5) * 18);
+      fxCtx.stroke();
+    }
+
+    // Crisp retro cyan/magenta glitch-edge bars during Speed Glitch Boost
+    if (boosting) {
+      const pulse = 0.16 + 0.1 * Math.sin(fxPhase * 1.4);
+      const leftGrad = fxCtx.createLinearGradient(0, 0, 56, 0);
+      leftGrad.addColorStop(0, `rgba(37, 216, 177, ${pulse.toFixed(3)})`);
+      leftGrad.addColorStop(1, "rgba(37, 216, 177, 0)");
+      fxCtx.fillStyle = leftGrad;
+      fxCtx.fillRect(0, 0, 56, height);
+
+      const rightGrad = fxCtx.createLinearGradient(width, 0, width - 56, 0);
+      rightGrad.addColorStop(0, `rgba(255, 59, 212, ${pulse.toFixed(3)})`);
+      rightGrad.addColorStop(1, "rgba(255, 59, 212, 0)");
+      fxCtx.fillStyle = rightGrad;
+      fxCtx.fillRect(width - 56, 0, 56, height);
+    }
+
+    fxCtx.restore();
+  }
 
   // ------------------------------------------------------------
   // Responsive Cabinet Scaling (zero overflow on all desktop viewports)
@@ -400,6 +494,7 @@
     roadEl.style.opacity = "1";
     heroEl.style.display = "block";
     hud.showGameplayHUD();
+    hud.updateBoost(boostCharge, false, BOOST_MIN_START);
     Minimap.setVisible(true);
     hud.updateProgress(0, mapLength, true);
     audio.play("beep", 500);
@@ -446,7 +541,7 @@
     hud.setPaused(isPaused);
     if (isPaused) {
       pauseStartedAt = timestamp();
-      audio.updateEngine(0, maxSpeed, false);
+      audio.updateEngine(0, maxSpeed, false, false);
       hud.updateProgress(scoreVal, mapLength, false);
       Minimap.setVisible(false);
       if (hud.els.pauseMenu) {
@@ -493,16 +588,29 @@
     cloudOffset = 0;
     sectionProg = 0;
     mapIndex = 0;
+    lastEndPos = -1;
+
+    currentTilt = 0;
+    boostCharge = 30;
+    isBoosting = false;
+    wasBoosting = false;
+    invulnTimer = 0;
+    shakeTimer = 0;
+    flashTimer = 0;
+    fxPhase = 0;
 
     crashCount = 0;
     topSpeed = 0;
     speedSum = 0;
     speedReadings = 0;
+    nearMissStreak = 0;
+    bestNearMissStreak = 0;
     laneChangeInProgressGlobally = false;
 
     for (const line of lines) {
       line.curve = 0;
       line.y = 0;
+      line.special = null;
       line.isCity = false;
       line.isDesert = false;
       line.isCoastal = false;
@@ -523,13 +631,18 @@
 
     for (const car of cars) {
       car.isActive = false;
+      car.nearMissed = false;
       car.element.style.background = "transparent";
     }
 
     roadEl.style.opacity = "0.4";
+    roadEl.style.transform = "";
+    heroEl.classList.remove("blur", "is-invulnerable");
     cloudEl.style.backgroundImage = `url('${ASSETS.IMAGE.SKY.src}')`;
     cloudEl.setAttribute("data-background", "cloud");
-    audio.updateEngine(0, maxSpeed, false);
+    audio.updateEngine(0, maxSpeed, false, false);
+    renderSpeedFX(0, false, 0);
+    hud.updateBoost(boostCharge, false, BOOST_MIN_START);
     Minimap.setVisible(false);
     hud.updateProgress(0, mapLength, false);
     hud.showTitleScreen();
@@ -537,7 +650,7 @@
   }
 
   // ------------------------------------------------------------
-  // NPC Spawning (preserved verbatim)
+  // NPC Spawning (preserved verbatim, with nearMissed reset)
   // ------------------------------------------------------------
   function spawnSingleCar(
     speedMultiplier,
@@ -627,6 +740,7 @@
     carToSpawn.targetLaneX = null;
     carToSpawn.isChangingLane = false;
     carToSpawn.laneChangeCooldown = getRand(3, 6);
+    carToSpawn.nearMissed = false;
     carToSpawn.isActive = !returnRefOnly;
 
     if (carToSpawn.isActive && carToSpawn.element) {
@@ -693,6 +807,7 @@
     car1.targetLaneX = null;
     car1.isChangingLane = false;
     car1.laneChangeCooldown = getRand(3, 6);
+    car1.nearMissed = false;
 
     car2.lane = lane2;
     car2.type = carType2;
@@ -705,6 +820,7 @@
     car2.targetLaneX = null;
     car2.isChangingLane = false;
     car2.laneChangeCooldown = getRand(4, 7);
+    car2.nearMissed = false;
 
     car1.isActive = !returnRefOnly;
     car2.isActive = !returnRefOnly;
@@ -716,12 +832,13 @@
   }
 
   // ------------------------------------------------------------
-  // Main Simulation & Render Step (core physics preserved verbatim)
+  // Main 60 FPS Simulation & Render Step
   // ------------------------------------------------------------
   function update(step) {
     if (isPaused) return;
 
-    pos += speed;
+    // Frame-rate independent road advance (matches original 25 FPS real-world speed)
+    pos += speed * (step * BASE_FPS);
     while (pos >= N * segL) pos -= N * segL;
     while (pos < 0) pos += N * segL;
 
@@ -731,60 +848,162 @@
     scoreVal += speed * step;
     if (inGame) countdown -= step;
 
-    // Curve drift
-    playerX -= (lines[startPos].curve / 5000) * step * speed;
+    // Tick crash timers
+    if (invulnTimer > 0) {
+      invulnTimer = Math.max(0, invulnTimer - step);
+    }
+    if (shakeTimer > 0) {
+      shakeTimer = Math.max(0, shakeTimer - step);
+    }
+    if (flashTimer > 0) {
+      flashTimer = Math.max(0, flashTimer - step);
+    }
 
     const currentCarStats = CARS[selectedCar] || CARS.hero;
     const carSpeed = currentCarStats.speed;
     const carHandling = currentCarStats.handling;
     const carDrift = currentCarStats.drift;
+    const baseMaxSpeed = maxSpeed * carSpeed;
+    const boostMaxSpeed = baseMaxSpeed * BOOST_SPEED_MULT;
 
-    // Acceleration / Braking / Coasting
-    if (inGame && (KEYS.ArrowUp || KEYS.KeyW)) {
-      speed = accelerate(speed, accel * carSpeed, step);
+    const steeringLeft = Boolean(KEYS.ArrowLeft || KEYS.KeyA);
+    const steeringRight = Boolean(KEYS.ArrowRight || KEYS.KeyD);
+    const isSteering = steeringLeft || steeringRight;
+    const boostKeyHeld = Boolean(
+      KEYS.Space || KEYS.ShiftLeft || KEYS.ShiftRight
+    );
+
+    // Speed Glitch Boost activation & charging
+    if (inGame && boostKeyHeld && speed > 20) {
+      if (isBoosting) {
+        if (boostCharge <= 0) {
+          isBoosting = false;
+        }
+      } else if (boostCharge >= BOOST_MIN_START) {
+        isBoosting = true;
+      }
+    } else {
+      isBoosting = false;
+    }
+
+    if (isBoosting && !wasBoosting) {
+      audio.play("boost");
+    }
+    wasBoosting = isBoosting;
+
+    const isOffRoad = Math.abs(playerX) > 0.55;
+    if (inGame) {
+      if (isBoosting) {
+        boostCharge = Math.max(0, boostCharge - BOOST_DRAIN_PER_SEC * step);
+        if (boostCharge <= 0) isBoosting = false;
+      } else if (!isOffRoad && speed > baseMaxSpeed * 0.55) {
+        const isOnCurve = Math.abs(lines[startPos].curve) >= 4;
+        const cornerMult = isOnCurve && isSteering ? carDrift * 1.35 : 1.0;
+        boostCharge = Math.min(
+          100,
+          boostCharge + BOOST_CHARGE_PER_SEC * cornerMult * step
+        );
+      }
+    }
+
+    // Curve centrifugal pull — higher carDrift carves bends more tightly
+    playerX -= ((lines[startPos].curve / 5000) * step * speed) / carDrift;
+
+    // Acceleration / Braking / Passive Coasting
+    if (inGame && (KEYS.ArrowUp || KEYS.KeyW || isBoosting)) {
+      const activeAccel = isBoosting
+        ? accel * carSpeed * BOOST_ACCEL_MULT
+        : accel * carSpeed;
+      speed = accelerate(speed, activeAccel, step);
     } else if (KEYS.ArrowDown || KEYS.KeyS) {
       speed = accelerate(speed, breaking * carHandling, step);
     } else {
-      speed = accelerate(speed, decel * carHandling, step);
+      // Passive coasting is independent of carHandling
+      speed = accelerate(speed, decel, step);
     }
 
-    // Off-road deceleration
-    if (Math.abs(playerX) > 0.55 && speed >= maxOffSpeed) {
-      speed = accelerate(speed, offDecel * carDrift, step);
+    // Off-road deceleration — higher carDrift recovers better off-road
+    if (isOffRoad && speed >= maxOffSpeed) {
+      speed = accelerate(speed, offDecel / carDrift, step);
     }
 
-    speed = clamp(speed, 0, maxSpeed * carSpeed);
+    // Smooth cap: when boost ends above baseMaxSpeed, bleed down smoothly instead of snapping
+    if (isBoosting) {
+      speed = clamp(speed, 0, boostMaxSpeed);
+    } else if (speed > baseMaxSpeed) {
+      speed = Math.max(baseMaxSpeed, speed + decel * 1.4 * step);
+    } else {
+      speed = clamp(speed, 0, baseMaxSpeed);
+    }
 
-    // Steering
-    if (KEYS.ArrowRight || KEYS.KeyD) {
+    // Steering scaled by carHandling
+    if (steeringRight) {
       playerX += 0.007 * step * (speed > 0 ? speed : 10) * carHandling;
-    } else if (KEYS.ArrowLeft || KEYS.KeyA) {
+    } else if (steeringLeft) {
       playerX -= 0.007 * step * (speed > 0 ? speed : 10) * carHandling;
     }
 
     playerX = clamp(playerX, -3, 3);
 
-    // Car visual tilt & high-speed motion blur
-    let rotation = 0;
-    const maxRotation = 10;
-    const rotationSpeedFactor = 0.05;
-
-    if (KEYS.ArrowRight || KEYS.KeyD) {
-      rotation = Math.min(maxRotation, speed * rotationSpeedFactor);
-    } else if (KEYS.ArrowLeft || KEYS.KeyA) {
-      rotation = -Math.min(maxRotation, speed * rotationSpeedFactor);
+    // Hero 3-frame turn sprite vs single-sprite smooth ±3° body lean
+    let targetTilt = 0;
+    if (currentCarStats.isSpriteSheet) {
+      const baseW = ASSETS.IMAGE.HERO.width;
+      if (steeringLeft && speed > 5) {
+        heroEl.style.backgroundPosition = "0 0";
+        targetTilt = -1.2;
+      } else if (steeringRight && speed > 5) {
+        heroEl.style.backgroundPosition = `-${baseW * 2}px 0`;
+        targetTilt = 1.2;
+      } else {
+        heroEl.style.backgroundPosition = `-${baseW}px 0`;
+        targetTilt = 0;
+      }
+    } else {
+      const speedFactor = clamp(speed / 70, 0.25, 1);
+      if (steeringRight) targetTilt = 3.0 * speedFactor;
+      else if (steeringLeft) targetTilt = -3.0 * speedFactor;
+      else targetTilt = 0;
     }
 
-    if (speed > maxSpeed * 0.9) {
+    currentTilt += (targetTilt - currentTilt) * Math.min(1, step * 14);
+
+    if (speed > baseMaxSpeed * 0.9 || isBoosting) {
       heroEl.classList.add("blur");
     } else {
       heroEl.classList.remove("blur");
     }
 
+    // Invulnerability flicker blink after crash
+    if (invulnTimer > 0) {
+      heroEl.classList.add("is-invulnerable");
+      const blinkOn = Math.floor(invulnTimer * 18) % 2 === 0;
+      heroEl.style.opacity = blinkOn ? "0.35" : "1";
+    } else {
+      heroEl.classList.remove("is-invulnerable");
+      heroEl.style.opacity = "1";
+    }
+
     const currentScale = currentCarStats.scale || 1.4;
     if (heroEl) {
-      heroEl.style.transform = `translateX(-50%) scale(${currentScale}) rotateZ(${rotation}deg)`;
+      heroEl.style.transform = `translateX(-50%) scale(${currentScale}) rotateZ(${currentTilt.toFixed(
+        2
+      )}deg)`;
     }
+
+    // Screen shake & impact flash
+    if (shakeTimer > 0) {
+      const mag = (shakeTimer / CRASH_SHAKE_DURATION) * 7;
+      const sx = ((Math.random() * 2 - 1) * mag).toFixed(1);
+      const sy = ((Math.random() * 2 - 1) * mag).toFixed(1);
+      roadEl.style.transform = `translate(${sx}px, ${sy}px)`;
+    } else if (roadEl.style.transform) {
+      roadEl.style.transform = "";
+    }
+
+    hud.setImpactFlash(
+      flashTimer > 0 ? (flashTimer / CRASH_FLASH_DURATION) * 0.38 : 0
+    );
 
     // NPC spawning
     const now = timestamp();
@@ -903,6 +1122,7 @@
       if (spawnedCarRefs.length > 0 && !willBlockAllLanes) {
         spawnedCarRefs.forEach((car) => {
           car.isActive = true;
+          car.nearMissed = false;
           if (car.element) car.element.style.background = "";
         });
         lastSpawnTime = now;
@@ -958,18 +1178,22 @@
       }
     }
 
-    // Map geometry update
+    // Map geometry update (guard special clear so 60 FPS ticks never erase FINISH line)
     const current = map[mapIndex];
     const use = current.from < scoreVal && current.to > scoreVal;
     if (use) sectionProg += speed * step;
-    lines[endPos].curve = use ? current.curve(sectionProg) : 0;
-    lines[endPos].y = use ? current.height(sectionProg) : 0;
-    lines[endPos].special = null;
+
+    if (endPos !== lastEndPos) {
+      lines[endPos].curve = use ? current.curve(sectionProg) : 0;
+      lines[endPos].y = use ? current.height(sectionProg) : 0;
+      lines[endPos].special = null;
+      lastEndPos = endPos;
+    }
 
     if (current.to <= scoreVal) {
       mapIndex++;
       sectionProg = 0;
-      lines[endPos].special = map[mapIndex].special;
+      lines[endPos].special = map[mapIndex].special || null;
     }
 
     // Progress bar update
@@ -992,39 +1216,44 @@
         lapMs: elapsedMs,
         lapText: lapText,
         finished: finished,
+        bestStreak: bestNearMissStreak,
       });
 
       roadEl.style.opacity = "0.4";
+      roadEl.style.transform = "";
+      heroEl.classList.remove("blur", "is-invulnerable");
+      heroEl.style.opacity = "1";
+      isBoosting = false;
+      renderSpeedFX(0, false, 0);
       Minimap.setVisible(false);
       hud.updateProgress(scoreVal, mapLength, false);
       hud.showEndScreen();
 
+      const summary = {
+        difficulty: currentDifficulty,
+        finalScore: finalScore,
+        lapText: lapText,
+        topSpeed: topSpeed,
+        avgSpeed: avgSpeed,
+        crashCount: crashCount,
+        bestNearMissStreak: bestNearMissStreak,
+        record: saved.record,
+        isNewRecord: saved.isNewRecord,
+        isNewBestLap: saved.isNewBestLap,
+        isNewHighScore: saved.isNewHighScore,
+      };
+
       if (finished) {
         audio.play("finish");
-        hud.renderFinishOverlay({
-          difficulty: currentDifficulty,
-          finalScore: finalScore,
-          lapText: lapText,
-          topSpeed: topSpeed,
-          avgSpeed: avgSpeed,
-          crashCount: crashCount,
-          record: saved.record,
-          isNewBestLap: saved.isNewBestLap,
-          isNewHighScore: saved.isNewHighScore,
-        });
+        hud.renderFinishOverlay(summary);
       } else {
         audio.play("gameover");
-        hud.renderTimeUpOverlay({
-          difficulty: currentDifficulty,
-          finalScore: finalScore,
-          lapText: lapText,
-          record: saved.record,
-        });
+        hud.renderTimeUpOverlay(summary);
       }
 
       inGame = false;
       raceFinishedOrOver = true;
-      audio.updateEngine(0, maxSpeed, false);
+      audio.updateEngine(0, maxSpeed, false, false);
     } else {
       speedSum += speed;
       speedReadings++;
@@ -1038,12 +1267,22 @@
         scoreVal: scoreVal,
         lapText: lapText,
         speed: speed,
-        maxSpeed: maxSpeed,
+        maxSpeed: baseMaxSpeed,
+        gaugeMaxSpeed: boostMaxSpeed,
+        isBoosting: isBoosting,
       });
+      hud.updateBoost(boostCharge, isBoosting, BOOST_MIN_START);
     }
 
     // Engine synth sound
-    audio.updateEngine(speed, maxSpeed * carSpeed, inGame && !isPaused);
+    audio.updateEngine(speed, baseMaxSpeed, inGame && !isPaused, isBoosting);
+
+    // Edge speed lines & boost glitch pulse
+    const speedIntensity =
+      inGame && speed > baseMaxSpeed * 0.82
+        ? clamp((speed - baseMaxSpeed * 0.82) / (baseMaxSpeed * 0.25), 0, 1)
+        : 0;
+    renderSpeedFX(speedIntensity, inGame && isBoosting, step);
 
     // Sky parallax & Day -> Sunset -> Night progression
     cloudEl.style.backgroundPosition = `${
@@ -1077,7 +1316,9 @@
       cloudEl.style.transition = "background-image 2s ease-in-out";
     }
 
-    // Car movement, lane changes, deactivation, collision
+    // Car movement, lane changes, deactivation, collision & Near-Miss detection
+    const playerLaneCoord = playerX * 5 + LANE.B;
+
     for (const car of cars) {
       if (!car.isActive) continue;
 
@@ -1167,7 +1408,6 @@
 
       if (!car.isActive) continue;
 
-      const offsetRatio = 5;
       const playerSegmentPos = startPos;
       const carSegmentPos = car.pos | 0;
       let isInCollisionRange = false;
@@ -1188,19 +1428,48 @@
         }
       }
 
+      // Collision check (respects post-crash invulnerability flicker)
       if (
+        invulnTimer <= 0 &&
         isInCollisionRange &&
-        isCollide(playerX * offsetRatio + LANE.B, 0.5, car.currentLaneX, 0.5)
+        isCollide(playerLaneCoord, 0.5, car.currentLaneX, 0.5)
       ) {
         speed = hitSpeed;
+        isBoosting = false;
+        invulnTimer = CRASH_INVULN_DURATION;
+        shakeTimer = CRASH_SHAKE_DURATION;
+        flashTimer = CRASH_FLASH_DURATION;
+        nearMissStreak = 0;
+        car.nearMissed = true;
+
         if (inGame) {
+          audio.play("crash");
           audio.play("honk");
-          setTimeout(() => audio.play("honk"), 100);
           crashCount++;
         }
         if (car.speedMultiplier < 0) {
-          playerX +=
-            car.currentLaneX > playerX * offsetRatio + LANE.B ? -0.1 : 0.1;
+          playerX += car.currentLaneX > playerLaneCoord ? -0.1 : 0.1;
+        }
+      } else if (
+        inGame &&
+        invulnTimer <= 0 &&
+        !car.nearMissed &&
+        speed >= maxSpeed * 0.55 &&
+        isInCollisionRange
+      ) {
+        // Clean Near-Miss overtake check (lateral proximity without collision)
+        const latDist = Math.abs(playerLaneCoord - car.currentLaneX);
+        if (latDist > 1.0 && latDist <= 2.45) {
+          car.nearMissed = true;
+          nearMissStreak++;
+          if (nearMissStreak > bestNearMissStreak) {
+            bestNearMissStreak = nearMissStreak;
+          }
+          const bonus = NEAR_MISS_BASE_BONUS * nearMissStreak;
+          scoreVal += bonus;
+          boostCharge = Math.min(100, boostCharge + BOOST_NEAR_MISS_GAIN);
+          hud.showNearMiss(bonus, nearMissStreak);
+          audio.play("nearmiss", nearMissStreak);
         }
       }
     }
@@ -1456,6 +1725,8 @@
     "KeyS",
     "KeyD",
     "Space",
+    "ShiftLeft",
+    "ShiftRight",
   ]);
 
   function bindEvents() {
@@ -1555,10 +1826,19 @@
       }
     });
 
-    // Click prompt on title screen opens difficulty select
+    // Click prompt on title screen or action buttons on result overlay
     if (hud.els.text) {
-      hud.els.text.addEventListener("click", () => {
-        if (!inGame && !isCountingDown) {
+      hud.els.text.addEventListener("click", (e) => {
+        const restartTarget = e.target.closest("[data-result-action='restart']");
+        if (restartTarget) {
+          e.preventDefault();
+          startRaceImmediate();
+          return;
+        }
+        if (e.target.closest("a")) {
+          return;
+        }
+        if (!inGame && !isCountingDown && !raceFinishedOrOver) {
           openDifficultySelect();
         }
       });

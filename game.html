@@ -24,6 +24,15 @@
             <div id="hero"></div>
           </div>
 
+          <!-- Speed Lines & Glitch Boost FX Overlay -->
+          <canvas
+            id="fx-canvas"
+            width="1280"
+            height="720"
+            aria-hidden="true"
+          ></canvas>
+          <div id="impactFlash" aria-hidden="true"></div>
+
           <div id="hud">
             <div class="hud-topbar">
               <div class="hud-metrics">
@@ -51,6 +60,25 @@
                 >
                   SFX ON
                 </button>
+              </div>
+            </div>
+
+            <!-- Near-Miss Floating Bonus Toast -->
+            <div
+              id="nearMissToast"
+              class="near-miss-toast"
+              role="status"
+              aria-live="polite"
+            ></div>
+
+            <!-- Speed Glitch Boost Gauge -->
+            <div id="boostHud" class="boost-hud" aria-label="Speed Glitch boost gauge">
+              <div class="boost-header">
+                <span class="boost-title">BOOST</span>
+                <span id="boostStatus" class="boost-status">READY</span>
+              </div>
+              <div class="boost-track">
+                <div id="boostFill" class="boost-fill"></div>
               </div>
             </div>
 
@@ -179,7 +207,7 @@
               MAIN MENU
             </button>
             <div class="pause-legend">
-              W/A/S/D or Arrows Drive · P/Esc Pause · R Restart · M Mute
+              W/A/S/D or Arrows Drive · Space/Shift Boost · P/Esc Pause · R Restart · M Mute
             </div>
           </div>
           </div>
@@ -192,6 +220,9 @@
         </span>
         <span class="ctrl-item">
           <kbd class="ctrl-key">WASD / Arrows</kbd>Drive
+        </span>
+        <span class="ctrl-item">
+          <kbd class="ctrl-key">Space / Shift</kbd>Boost
         </span>
         <span class="ctrl-item">
           <kbd class="ctrl-key">P / Esc</kbd>Pause

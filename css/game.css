@@ -123,6 +123,24 @@ body {
   filter: blur(1.1px);
 }
 
+#fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 1280px;
+  height: 720px;
+  z-index: 2200;
+  pointer-events: none;
+}
+
+#impactFlash {
+  position: absolute;
+  inset: 0;
+  background: #ff4a3d;
+  opacity: 0;
+  z-index: 2400;
+  pointer-events: none;
+}
+
 /* ------------------------------------------------------------
    Active HUD Bar & Gauges (aligned inside 1280x720 canvas)
    ------------------------------------------------------------ */
@@ -291,7 +309,116 @@ body {
   stroke-width: 7;
   stroke-linecap: round;
   stroke-dasharray: 0 126;
-  transition: stroke-dasharray 0.12s linear;
+  transition: stroke-dasharray 0.08s linear, stroke 0.15s ease;
+}
+
+.speedometer-value.is-boosting {
+  stroke: #25d8b1;
+}
+
+/* Speed Glitch Boost Gauge (bottom-left, right of radar) */
+.boost-hud {
+  position: absolute;
+  left: 186px;
+  bottom: 16px;
+  width: 214px;
+  padding: 10px 12px;
+  background: rgba(12, 16, 22, 0.85);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  z-index: 2600;
+  transition: border-color 0.16s ease;
+}
+
+.boost-hud.is-ready {
+  border-color: var(--accent-teal);
+}
+
+.boost-hud.is-active {
+  border-color: #ff47d6;
+}
+
+.boost-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.boost-title {
+  color: var(--accent-teal);
+}
+
+.boost-status {
+  color: var(--text-secondary);
+}
+
+.boost-hud.is-ready .boost-status {
+  color: var(--accent-gold);
+}
+
+.boost-hud.is-active .boost-status {
+  color: #ff6be0;
+}
+
+.boost-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.boost-fill {
+  width: 30%;
+  height: 100%;
+  background: linear-gradient(90deg, #25d8b1 0%, #58f2ff 100%);
+  border-radius: 3px;
+  transition: width 0.06s linear;
+}
+
+.boost-hud.is-active .boost-fill {
+  background: linear-gradient(90deg, #25d8b1 0%, #ff47d6 100%);
+}
+
+/* Near-Miss Overtake Bonus Toast */
+.near-miss-toast {
+  position: absolute;
+  top: 86px;
+  left: 50%;
+  transform: translate(-50%, 8px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2700;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  background: rgba(12, 16, 22, 0.92);
+  border: 2px solid var(--accent-gold);
+  border-radius: 8px;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.near-miss-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.near-miss-main {
+  font-size: 13px;
+  color: var(--accent-gold);
+  text-shadow: 0 2px 0 #000;
+}
+
+.near-miss-streak {
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--accent-teal);
+  color: #0b0f14;
 }
 
 .speed-text {
@@ -605,17 +732,17 @@ body {
 
 /* Finish / Time Up Result Panel */
 .result-panel {
-  min-width: 470px;
-  padding: 26px 32px;
-  background: rgba(12, 16, 22, 0.94);
+  min-width: 490px;
+  padding: 24px 30px;
+  background: rgba(12, 16, 22, 0.95);
   border: 3px solid var(--accent-teal);
   border-radius: 12px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
 }
 
 .result-heading {
-  font-size: 2.3rem;
-  margin-bottom: 10px;
+  font-size: 2.1rem;
+  margin-bottom: 8px;
   text-shadow: 0 4px 0 #000;
 }
 
@@ -628,17 +755,17 @@ body {
 }
 
 .result-mode {
-  font-size: 0.72rem;
+  font-size: 12px;
   color: var(--accent-lavender);
-  margin-bottom: 14px;
-  letter-spacing: 2px;
+  margin-bottom: 12px;
+  letter-spacing: 1px;
 }
 
 .result-badges {
   display: flex;
   justify-content: center;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .result-badge {
@@ -652,9 +779,9 @@ body {
 .result-grid {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 14px 0 20px;
-  font-size: 0.78rem;
+  gap: 9px;
+  margin: 12px 0 18px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -672,9 +799,49 @@ body {
   font-weight: 400;
 }
 
-.result-prompt {
-  font-size: 0.68rem;
+.result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.result-btn {
+  font-family: var(--font-arcade);
+  font-size: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 2px solid var(--border-subtle);
+  background: #17202b;
   color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.result-btn-primary {
+  border-color: var(--accent-teal);
+  color: var(--accent-teal);
+}
+
+.result-btn-secondary {
+  border-color: var(--accent-lavender);
+  color: var(--accent-lavender);
+}
+
+.result-btn:hover,
+.result-btn:focus-visible {
+  background: #223042;
+  color: #ffffff;
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.result-prompt {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 /* ------------------------------------------------------------
